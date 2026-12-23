@@ -84,7 +84,7 @@ function drawGrid(){
   for(const [name,p] of Object.entries(points)){
     const b=document.createElement('button');
     b.type='button';b.className='handle-btn '+(name.startsWith('kitchen')?'kitchen':name==='net'?'net':name);b.dataset.point=name;b.innerHTML='<span>'+({nearLeft:'手前左',nearRight:'手前右',farLeft:'奥左',farRight:'奥右',kitchenNear:'手前キッチン',kitchenFar:'奥キッチン',net:'ネット'}[name])+'</span>';
-    b.style.left=(p[0]*100)+'%';b.style.top=(p[1]*100)+'%';
+    const hp=['kitchenNear','kitchenFar','net'].includes(name)?courtPoint(.5,1-p[1]):p;b.style.left=(hp[0]*100)+'%';b.style.top=(hp[1]*100)+'%';
     b.setAttribute('aria-label','グリッドを動かす');
     b.addEventListener('pointerdown',startDrag);
     handles.appendChild(b);
