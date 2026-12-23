@@ -10,8 +10,8 @@
 :root{--bg:#e9f1f8;--surface:#ffffff;--surface2:#f2f7fc;--text:#0b2440;--dim:#3d5468;--border:#cfdfec;--accent:#ffd400;--on-accent:#0b2440;--navy:#0b2440;--court:#1d5fa8;--kitchen:#2e9e6b;--coral:#ff6b5b;color-scheme:light dark}
 @media (prefers-color-scheme:dark){:root{--bg:#07182e;--surface:#0e2a47;--surface2:#123355;--text:#f7fafc;--dim:#b9c9da;--border:#1f4a73}}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif}
-button{font:inherit;font-weight:800;border:0;border-radius:16px;min-height:64px;padding:14px 22px;cursor:pointer}
-#startScreen{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:28px;text-align:center;background:var(--bg)}
+button{font:inherit;font-weight:800;border:0;border-radius:16px;min-height:56px;padding:10px 22px;cursor:pointer}
+#startScreen{height:100dvh;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:18px;text-align:center;background:var(--bg)}
 #startScreen h1{font-size:34px;line-height:1.3;margin:0;white-space:pre-line;word-break:keep-all;text-wrap:balance;max-width:92vw}#startScreen p{font-size:20px;line-height:1.65;word-break:keep-all;text-wrap:balance;max-width:92vw;margin:0;color:var(--dim);white-space:pre-line}
 #guideHead{font-size:22px;font-weight:900}
 #trialBtn,#skipBtn{background:var(--surface);color:var(--text);font-size:19px;min-width:min(88vw,420px)}
@@ -26,7 +26,7 @@ button{font:inherit;font-weight:800;border:0;border-radius:16px;min-height:64px;
 .choiceBtn{background:var(--surface);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .choiceBtn.selected{background:var(--accent);color:var(--on-accent)}
 #progress{font-size:18px;color:var(--text);background:var(--surface);padding:6px 14px;border-radius:999px;font-weight:800;box-shadow:0 1px 4px rgba(0,0,0,.12)}
-#illustration{background:var(--surface2);border-radius:24px;padding:12px}#illustration:empty{display:none}#illustration svg{width:min(84vw,520px);height:auto;background:transparent}
+#illustration{background:var(--surface2);border-radius:24px;padding:12px}#illustration:empty{display:none}#illustration svg{width:min(84vw,520px);max-height:44dvh;height:auto;background:transparent}
 #enterBtn{display:none}
 #stage{display:none;position:fixed;inset:0;background:#000;overflow:hidden}
 #stage.active{display:block}
