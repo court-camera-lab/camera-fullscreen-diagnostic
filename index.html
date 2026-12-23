@@ -111,7 +111,7 @@ function drawGrid(){
   handles.innerHTML='';
   for(const [name,p] of Object.entries(points)){
     const b=document.createElement('button');
-    b.type='button';b.className='handle-btn '+(name.startsWith('kitchen')?'kitchen':name==='net'?'net':name);b.dataset.point=name;b.innerHTML='<span>'+({nearLeft:'手前左',nearRight:'手前右',farLeft:'奥左',farRight:'奥右',kitchenNear:'手前キッチン',kitchenFar:'奥キッチン',net:'ネット'}[name])+'</span>';
+    b.type='button';b.className='handle-btn '+(name.startsWith('kitchen')?'kitchen':name==='net'?'net':name);b.dataset.point=name;b.innerHTML='';
     const hp=['kitchenNear','kitchenFar','net'].includes(name)?courtPoint(.5,1-p[1]):p;b.style.left=(hp[0]*100)+'%';b.style.top=(hp[1]*100)+'%';
     b.setAttribute('aria-label','グリッドを動かす');
     b.addEventListener('pointerdown',startDrag);
@@ -126,7 +126,11 @@ function startDrag(ev){
 addEventListener('pointermove',e=>{
   if(!activePoint)return;
   const r=grid.getBoundingClientRect();
-  const nx=Math.min(.98,Math.max(.02,(e.clientX-r.left)/r.width)),ny=Math.min(.96,Math.max(.04,(e.clientY-r.top)/r.height));points[activePoint]=['kitchenNear','kitchenFar','net'].includes(activePoint)?[.5,ny]:[nx,ny];
+  const nx=Math.min(.98,Math.max(.02,(e.clientX-r.left)/r.width)),ny=Math.min(.96,Math.max(.04,(e.clientY-r.top)/r.height));let py=ny;
+  if(activePoint==='net')py=Math.min(points.kitchenNear[1]-.03,Math.max(points.kitchenFar[1]+.03,ny));
+  if(activePoint==='kitchenFar')py=Math.min(points.net[1]-.03,ny);
+  if(activePoint==='kitchenNear')py=Math.max(points.net[1]+.03,ny);
+  points[activePoint]=['kitchenNear','kitchenFar','net'].includes(activePoint)?[.5,py]:[nx,ny];
   drawGrid();
 });
 addEventListener('pointerup',()=>{activePoint=null});
