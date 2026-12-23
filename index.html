@@ -16,7 +16,9 @@ button{font:inherit;font-weight:800;border:0;border-radius:16px;min-height:64px;
 #stage{display:none;position:fixed;inset:0;background:#000;overflow:hidden}
 #stage.active{display:block}
 video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
-#grid{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#grid{position:absolute;inset:0;width:100%;height:100%;touch-action:none;pointer-events:none}
+.handle-btn{position:absolute;width:56px;height:56px;min-height:56px;padding:0;margin:-28px 0 0 -28px;background:transparent;border-radius:50%;touch-action:none;z-index:3}
+.handle-btn::after{content:'';position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px;background:#ffd43b;border:2px solid #111;border-radius:50%}
 .handle{fill:#ffd43b;stroke:#111;stroke-width:2;cursor:grab}
 .line{stroke:rgba(255,255,255,.9);stroke-width:3;fill:none}
 .line.kitchen{stroke:#ffd43b}.line.net{stroke:#4dabf7}
@@ -39,7 +41,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 
 <section id="stage" aria-label="撮影画面">
   <video id="video" autoplay muted playsinline></video>
-  <svg id="grid" aria-label="コートのグリッド"></svg>
+  <svg id="grid" aria-label="コートのグリッド"></svg><div id="handles"></div>
   <div id="status">カメラ準備中</div>
   <a id="download" download="pickleball-match.webm">動画を保存</a>
   <div id="controls">
@@ -53,7 +55,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
-const startScreen=$('startScreen'), stage=$('stage'), video=$('video'), grid=$('grid');
+const startScreen=$('startScreen'), stage=$('stage'), video=$('video'), grid=$('grid'), handles=$('handles');
 const startBtn=$('startBtn'), enterBtn=$('enterBtn'), message=$('message'), status=$('status');
 const recordBtn=$('recordBtn'), stopBtn=$('stopBtn'), exitBtn=$('exitBtn'), download=$('download');
 let stream=null, recorder=null, chunks=[], downloadUrl=null;
@@ -75,25 +77,29 @@ function drawGrid(){
   line(courtPoint(0,yFar),courtPoint(1,yFar),'line kitchen');
   line(courtPoint(.5,0),courtPoint(.5,yNear));
   line(courtPoint(.5,yFar),courtPoint(.5,1));
+  handles.innerHTML='';
   for(const [name,p] of Object.entries(points)){
-    const c=el('circle',{cx:p[0]*100+'%',cy:p[1]*100+'%',r:11,class:'handle','data-point':name});
-    c.addEventListener('pointerdown',startDrag);
-    grid.appendChild(c);
+    const b=document.createElement('button');
+    b.type='button';b.className='handle-btn';b.dataset.point=name;
+    b.style.left=(p[0]*100)+'%';b.style.top=(p[1]*100)+'%';
+    b.setAttribute('aria-label','グリッドを動かす');
+    b.addEventListener('pointerdown',startDrag);
+    handles.appendChild(b);
   }
 }
 function startDrag(ev){
   ev.preventDefault();ev.stopPropagation();
   activePoint=ev.currentTarget.dataset.point;
-  grid.setPointerCapture(ev.pointerId);
+  ev.currentTarget.setPointerCapture(ev.pointerId);
 }
-grid.addEventListener('pointermove',e=>{
+addEventListener('pointermove',e=>{
   if(!activePoint)return;
   const r=grid.getBoundingClientRect();
   points[activePoint]=[Math.min(.98,Math.max(.02,(e.clientX-r.left)/r.width)),Math.min(.96,Math.max(.04,(e.clientY-r.top)/r.height))];
   drawGrid();
 });
-grid.addEventListener('pointerup',()=>{activePoint=null});
-grid.addEventListener('pointercancel',()=>{activePoint=null});
+addEventListener('pointerup',()=>{activePoint=null});
+addEventListener('pointercancel',()=>{activePoint=null});
 async function cameraPermission(){
   try{return (await navigator.permissions.query({name:'camera'})).state}catch{return 'prompt'}
 }
