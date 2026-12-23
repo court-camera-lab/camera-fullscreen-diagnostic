@@ -3,18 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
 <title>ピックルボール撮影</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;height:100%;background:#000;color:#fff;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif}
+:root{--bg:#e9f1f8;--surface:#ffffff;--surface2:#f2f7fc;--text:#0b2440;--dim:#3d5468;--border:#cfdfec;--accent:#ffd400;--on-accent:#0b2440;--navy:#0b2440;--court:#1d5fa8;--kitchen:#2e9e6b;--coral:#ff6b5b;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#07182e;--surface:#0e2a47;--surface2:#123355;--text:#f7fafc;--dim:#b9c9da;--border:#1f4a73}}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif}
 button{font:inherit;font-weight:800;border:0;border-radius:16px;min-height:64px;padding:14px 22px;cursor:pointer}
-#startScreen{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:28px;text-align:center;background:#101418}
-#startScreen h1{font-size:34px;margin:0}#startScreen p{font-size:20px;line-height:1.6;margin:0;color:#d7e0ea}
-#startBtn,#enterBtn,.choiceBtn{font-size:26px;background:#ffd43b;color:#111;min-width:min(88vw,420px)}
-.choiceBtn{background:#fff}
-#progress{font-size:18px;color:#aebccb;font-weight:800}
-#illustration svg{width:min(88vw,520px);height:auto;background:#123355;border-radius:18px}
+#startScreen{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:28px;text-align:center;background:var(--bg)}
+#startScreen h1{font-size:34px;margin:0;white-space:pre-line}#startScreen p{font-size:20px;line-height:1.6;margin:0;color:var(--dim);white-space:pre-line}
+#guideHead{font-size:22px;font-weight:900}
+#trialBtn,#skipBtn{background:var(--surface);color:var(--text);font-size:19px;min-width:min(88vw,420px)}
+#trialBtn{border:2px dashed var(--coral)}#skipBtn{background:var(--surface2);border:2px solid var(--text)}
+#trialBtn small,#skipBtn small{display:block;color:var(--dim);font-size:16px;margin-top:4px}
+#directionDiagram{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(92vw,560px)}
+#directionDiagram figure{margin:0;background:var(--surface2);border-radius:16px;padding:8px}
+#directionDiagram svg{width:100%;height:auto;background:transparent}
+#directionDiagram figcaption{white-space:pre-line;font-weight:800}
+#startBtn,#enterBtn,.choiceBtn{font-size:26px;background:var(--accent);color:var(--on-accent);min-width:min(88vw,420px)}
+.choiceBtn{background:var(--surface);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.choiceBtn.selected{background:var(--accent);color:var(--on-accent)}
+#progress{font-size:18px;color:var(--text);background:var(--surface);padding:6px 14px;border-radius:999px;font-weight:800;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+#illustration{background:var(--surface2);border-radius:24px;padding:12px}#illustration:empty{display:none}#illustration svg{width:min(84vw,520px);height:auto;background:transparent}
 #enterBtn{display:none}
 #stage{display:none;position:fixed;inset:0;background:#000;overflow:hidden}
 #stage.active{display:block}
@@ -38,14 +49,16 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 </head>
 <body>
 <section id="startScreen">
-  <div id="progress"></div>
+  <div id="guideHead">撮影の準備</div><div id="progress"></div>
+  <button id="trialBtn" type="button">試験用：カメラ画面へ直接進む<small>ゲスト・横から撮影（ネット横）で開きます</small></button>
+  <button id="skipBtn" type="button" style="display:none">撮影準備をスキップ<small>全員の了承の確認だけ残ります</small></button>
   <h1 id="pageTitle">ピックルボール撮影</h1>
-  <p id="pageText">どちらで撮りますか？</p><div id="illustration" aria-hidden="true"></div>
+  <p id="pageText"></p><div id="illustration"></div><div id="directionDiagram" style="display:none"></div>
   <button class="choiceBtn" id="pairBtn" type="button">いつものペア</button>
   <button class="choiceBtn" id="guestBtn" type="button">ゲスト</button>
   <button id="startBtn" type="button" style="display:none">カメラを始める</button><label id="fileLabel" class="choiceBtn" style="display:none;text-align:center;border-radius:16px;padding:14px 22px;font-weight:800">動画ファイルを選ぶ<input id="fileInput" type="file" accept="video/*" style="display:none"></label>
   <button id="enterBtn" type="button">撮影画面へ</button>
-  <button class="choiceBtn" id="backBtn" type="button" style="display:none">戻る</button>
+  <button class="choiceBtn" id="backBtn" type="button" style="display:none">1つ戻る</button>
   <p id="message" role="status"></p>
 </section>
 
@@ -163,19 +176,19 @@ async function enterStage(){
 }
 
 const pages=[
- {title:'どちらで撮りますか？',text:'いつものペアは記録を残します。ゲストは記録を残しません。',choices:[['いつものペア','pair'],['ゲスト','guest']]},
+ {title:'いつものペアで\n使いますか？',text:'いつものペア：記録を保存します\nゲスト：記録は残しません',choices:[['いつものペア','pair'],['ゲスト','guest']]},
  {title:'後ろから撮ると',text:'',art:'rear',choices:[['次へ','next']]},
- {title:'後ろから撮ると',text:'見やすいもの：陣形（左右・前後）、ボールのコース、失点した場所。見えにくいもの：ボールの高さ・バウンドの深さ。',choices:[['次へ','next']]},
- {title:'横から撮ると（ネット横）',text:'',art:'side',choices:[['次へ','next']]},
- {title:'横から撮ると（ネット横）',text:'見やすいもの：高さとネット越え、バウンドする位置、打つときの姿勢。見えにくいもの：左右の位置とコース。',choices:[['次へ','next']]},
- {title:'撮る場所はどちらですか？',text:'後ろからが標準です。',choices:[['後ろから','rear'],['横から','side']]},
- {title:'置く場所',text:'できるだけコート全体が画面に入る場所に置いてください。',choices:[['次へ','next']]},
- {title:'グリッド',text:'コートのエンドラインにカメラのグリッドが合えば測れます。',choices:[['次へ','next']]},
- {title:'レンズ',text:'標準レンズで撮影してください。※超広角レンズは不可',choices:[['次へ','next']]},
- {title:'向き',text:'スマホは横向きで撮影してください。',choices:[['次へ','next']]},
- {title:'確認',text:'撮る人みんなに、撮影してよいか確認しましたか？',choices:[['確認しました','consent']]}
+ {title:'後ろから撮ると',text:'見やすいもの\n✓ 陣形（左右・前後）\n✓ ボールのコース\n✓ 失点した場所\n見えにくいもの\nボールの高さ・\nバウンドの深さ',choices:[['次へ','next']]},
+ {title:'横から撮ると\n（ネット横）',text:'',art:'side',choices:[['次へ','next']]},
+ {title:'横から撮ると\n（ネット横）',text:'見やすいもの\n✓ 高さとネット越え\n✓ バウンドする位置\n✓ 打つときの姿勢\n見えにくいもの\n左右の位置とコース',choices:[['次へ','next']]},
+ {title:'どこから撮りますか？',text:'',diagram:true,choices:[['後ろから撮る','rear'],['横から撮る','side']]},
+ {title:'できるだけ\nコート全体が\n画面に入る場所に\n置いてください。',text:'',skip:true,choices:[['はい','next']]},
+ {title:'コートの\nエンドラインに\nカメラのグリッドが\n合えば測れます。',text:'',skip:true,choices:[['はい','next']]},
+ {title:'標準レンズで\n撮影してください。\n※超広角レンズは\n不可',text:'',skip:true,choices:[['はい','next']]},
+ {title:'スマホは横向きで\n撮影してください。',text:'',skip:true,choices:[['はい','next']]},
+ {title:'撮影前に、\n映る人全員に\n声をかけ、\n了承を得てください。',text:'了承が得られないときは\n撮影しないでください。',choices:[['全員の了承を得ました','consent']]}
 ];
-let pageIndex=0;const answers={};
+let pageIndex=0,skipFrom=null;const answers={};
 
 
 function rearPerson(x,y,scale,color,flip){
@@ -241,6 +254,13 @@ function showPage(){
   $('pairBtn').textContent=page.choices[0][0];$('pairBtn').style.display='block';
   if(page.choices[1]){$('guestBtn').textContent=page.choices[1][0];$('guestBtn').style.display='block'}else $('guestBtn').style.display='none';
   $('backBtn').style.display=pageIndex?'block':'none';
+  $('trialBtn').style.display=pageIndex===0?'block':'none';
+  $('skipBtn').style.display=page.skip?'block':'none';
+  const diagram=$('directionDiagram');
+  if(page.diagram){diagram.style.display='grid';diagram.innerHTML='<figure>'+illustration('rear')+'<figcaption>後ろから\n陣形とコース、\n失点の場所が\n見やすい</figcaption></figure><figure>'+illustration('side')+'<figcaption>横から\n（ネット横）\n高さと\nバウンド、\n姿勢が見やすい</figcaption></figure>'}else{diagram.style.display='none';diagram.innerHTML=''}
+  $('pairBtn').classList.toggle('selected',(pageIndex===0&&answers.mode===page.choices[0][1])||(pageIndex===5&&answers.viewpoint===page.choices[0][1]));
+  $('guestBtn').classList.toggle('selected',!!page.choices[1]&&((pageIndex===0&&answers.mode===page.choices[1][1])||(pageIndex===5&&answers.viewpoint===page.choices[1][1])));
+  const advance=['次へ','はい','全員の了承を得ました'].includes(page.choices[0][0]);$('pairBtn').style.background=advance?'var(--accent)':'';$('pairBtn').style.color=advance?'var(--on-accent)':'';
   startBtn.style.display='none';enterBtn.style.display='none';$('fileLabel').style.display='none';message.textContent='';
 }
 function choose(i){
@@ -250,12 +270,14 @@ function choose(i){
   if(pageIndex<pages.length-1){pageIndex++;showPage();return}
   $('progress').textContent='';$('pageTitle').textContent='撮影の準備ができました';
   $('illustration').innerHTML='';$('pageText').textContent=(answers.mode==='guest'?'ゲスト中です。記録は残しません。':'いつものペアで記録します。')+' カメラを始めると、自動で全画面・横画面になります。映像は外部へ送りません。';
-  $('pairBtn').style.display='none';$('guestBtn').style.display='none';$('backBtn').style.display='block';
+  $('pairBtn').style.display='none';$('guestBtn').style.display='none';$('backBtn').style.display='block';$('trialBtn').style.display='none';$('skipBtn').style.display='none';$('directionDiagram').style.display='none';
   startBtn.style.display='block';$('fileLabel').style.display='block';
 }
 $('pairBtn').addEventListener('click',()=>choose(0));
 $('guestBtn').addEventListener('click',()=>choose(1));
-$('backBtn').addEventListener('click',()=>{if(startBtn.style.display==='block'){showPage()}else if(pageIndex>0){pageIndex--;showPage()}});
+$('backBtn').addEventListener('click',()=>{if(startBtn.style.display==='block'){showPage()}else if(pageIndex===10&&skipFrom!==null){pageIndex=skipFrom;skipFrom=null;showPage()}else if(pageIndex>0){pageIndex--;showPage()}});
+$('skipBtn').addEventListener('click',()=>{skipFrom=pageIndex;pageIndex=10;showPage()});
+$('trialBtn').addEventListener('click',async()=>{answers.mode='guest';answers.viewpoint='side';try{const permission=await cameraPermission();if(permission==='granted'){await enterStage()}else{await startCamera();pageIndex=10;showPage();$('pairBtn').style.display='none';$('guestBtn').style.display='none';$('trialBtn').style.display='none';enterBtn.style.display='block';message.textContent='許可できました。「撮影画面へ」を押してください。'}}catch{message.textContent='カメラを開始できませんでした。許可を確認して、もう一度押してください。'}});
 showPage();
 startBtn.addEventListener('click',async()=>{
   message.textContent='カメラを準備しています…';
