@@ -189,17 +189,17 @@ async function enterStage(){
 }
 
 const pages=[
- {title:'いつものペアで\n使いますか？',text:'いつものペア：記録を保存します\nゲスト：記録は残しません',choices:[['いつものペア','pair'],['ゲスト','guest']]},
+ {title:'いつものペアですか？',text:'いつものペア：記録します\nゲスト：記録しません',choices:[['いつものペア','pair'],['ゲスト','guest']]},
  {title:'後ろから撮ると',text:'',art:'rear',choices:[['次へ','next']]},
- {title:'後ろから撮ると',text:'分かること\n✓ 2人の並び方\n✓ ボールが通ったコース\n✓ 失点した場所\n\n分かりにくいこと\nボールの高さと、\nバウンドの深さ',choices:[['次へ','next']]},
+ {title:'後ろから撮ると',text:'並び方・コース・\n失点の場所が分かります。\n高さは分かりにくいです。',choices:[['次へ','next']]},
  {title:'横から撮ると\n（ネット横）',text:'',art:'side',choices:[['次へ','next']]},
- {title:'横から撮ると\n（ネット横）',text:'分かること\n✓ ボールの高さとネット越え\n✓ バウンドした場所\n✓ 打つときの姿勢\n\n分かりにくいこと\n左右の位置とコース',choices:[['次へ','next']]},
+ {title:'横から撮ると\n（ネット横）',text:'高さ・バウンド・\n姿勢が分かります。\n左右は分かりにくいです。',choices:[['次へ','next']]},
  {title:'どこから\n撮りますか？',text:'',diagram:true,choices:[['後ろから撮る','rear'],['横から撮る','side']]},
- {title:'できるだけ\nコート全体が\n画面に入る場所に\n置いてください。',text:'',skip:true,choices:[['はい','next']]},
- {title:'コートの\nエンドラインに\nカメラのグリッドが\n合えば測れます。',text:'',skip:true,choices:[['はい','next']]},
- {title:'標準レンズで\n撮影してください。\n※超広角レンズは\n不可',text:'',skip:true,choices:[['はい','next']]},
- {title:'スマホは横向きで\n撮影してください。',text:'',skip:true,choices:[['はい','next']]},
- {title:'撮影前に、\n映る人全員に\n声をかけ、\n了承を得てください。',text:'了承が得られないときは\n撮影しないでください。',choices:[['全員の了承を得ました','consent']]}
+ {title:'コート全体が\n入る場所に置く',text:'',skip:true,choices:[['はい','next']]},
+ {title:'グリッドを\nエンドラインに合わせる',text:'',skip:true,choices:[['はい','next']]},
+ {title:'標準レンズで撮る\n超広角は不可',text:'',skip:true,choices:[['はい','next']]},
+ {title:'スマホは\n横向きにする',text:'',skip:true,choices:[['はい','next']]},
+ {title:'全員に\n了承を得ましたか？',text:'得られないときは\n撮らないでください。',choices:[['全員の了承を得ました','consent']]}
 ];
 let pageIndex=0,skipFrom=null;const answers={};
 
@@ -270,7 +270,7 @@ function showPage(){
   $('trialBtn').style.display=pageIndex===0?'block':'none';
   $('skipBtn').style.display=page.skip?'block':'none';
   const diagram=$('directionDiagram');
-  if(page.diagram){diagram.style.display='grid';diagram.innerHTML='<figure>'+illustration('rear')+'<figcaption>後ろから\n2人の並び方と\nコース、失点の場所が\n分かります</figcaption></figure><figure>'+illustration('side')+'<figcaption>横から\n（ネット横）\n高さとバウンド、\n姿勢が分かります</figcaption></figure>'}else{diagram.style.display='none';diagram.innerHTML=''}
+  if(page.diagram){diagram.style.display='grid';diagram.innerHTML='<figure>'+illustration('rear')+'<figcaption>後ろから\n並び方・コース・\n失点の場所</figcaption></figure><figure>'+illustration('side')+'<figcaption>横から\n（ネット横）\n高さ・バウンド・姿勢</figcaption></figure>'}else{diagram.style.display='none';diagram.innerHTML=''}
   $('pairBtn').classList.toggle('selected',(pageIndex===0&&answers.mode===page.choices[0][1])||(pageIndex===5&&answers.viewpoint===page.choices[0][1]));
   $('guestBtn').classList.toggle('selected',!!page.choices[1]&&((pageIndex===0&&answers.mode===page.choices[1][1])||(pageIndex===5&&answers.viewpoint===page.choices[1][1])));
   const advance=['次へ','はい','全員の了承を得ました'].includes(page.choices[0][0]);$('pairBtn').style.background=advance?'var(--accent)':'';$('pairBtn').style.color=advance?'var(--on-accent)':'';
