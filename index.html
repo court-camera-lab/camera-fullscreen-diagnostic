@@ -260,7 +260,7 @@ function illustration(kind){
  return '';
 }
 function showPage(){
-  const page=pages[pageIndex];startScreen.classList.toggle('compact',!!page.diagram);
+  const page=pages[pageIndex];$('progress').style.display='block';startScreen.classList.toggle('compact',!!page.diagram);
   $('progress').textContent=(pageIndex+1)+' / '+pages.length;
   $('pageTitle').textContent=page.title;
   $('pageText').textContent=page.text;$('illustration').innerHTML=illustration(page.art);
@@ -281,7 +281,7 @@ function choose(i){
   if(pageIndex===0)answers.mode=value;
   if(pageIndex===5)answers.viewpoint=value;
   if(pageIndex<pages.length-1){pageIndex++;showPage();return}
-  $('progress').textContent='';$('pageTitle').textContent='撮影の準備ができました';
+  $('progress').textContent='';$('pageTitle').textContent='撮影の準備が\nできました';$('progress').style.display='none';
   $('illustration').innerHTML='';$('pageText').textContent=(answers.mode==='guest'?'ゲスト中です。記録は残しません。':'いつものペアで記録します。')+' カメラを始めると、自動で全画面・横画面になります。映像は外部へ送りません。';
   $('pairBtn').style.display='none';$('guestBtn').style.display='none';$('backBtn').style.display='block';$('trialBtn').style.display='none';$('skipBtn').style.display='none';$('directionDiagram').style.display='none';
   startBtn.style.display='block';$('fileLabel').style.display='block';
