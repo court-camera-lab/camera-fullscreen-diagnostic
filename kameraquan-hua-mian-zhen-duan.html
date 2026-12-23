@@ -1,0 +1,1039 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>カメラ全画面診断</title>
+    <style>
+      * { box-sizing: border-box; }
+      :root {
+        --bg: #101418;
+        --panel: #1a2129;
+        --panel-2: #232e3a;
+        --ink: #f2f6fa;
+        --sub: #aebccb;
+        --line: #354455;
+        --ok: #35c759;
+        --warn: #ffb340;
+        --bad: #ff5a52;
+        --blue: #2f7fe0;
+        --green: #1d9e6c;
+        --amber: #c47b12;
+        --violet: #7a5fd0;
+      }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+        font-size: 18px;
+        line-height: 1.55;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      main { max-width: 860px; margin: 0 auto; padding: 14px 14px 40px; }
+      .lead { margin: 4px 2px 14px; font-size: 19px; }
+      .lead strong { color: var(--warn); }
+
+      /* ---- stage / video ---- */
+      .stage {
+        position: relative;
+        background: #000;
+        border: 2px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+        height: min(52dvh, 480px);
+        min-height: 260px;
+      }
+      html:fullscreen .stage { height: calc(100dvh - 28px); max-height: none; }
+      .stage video {
+        position: absolute; inset: 0;
+        width: 100%; height: 100%;
+        object-fit: contain;
+        background: #000;
+      }
+      .grid {
+        position: absolute; inset: 0; pointer-events: none;
+        background:
+          linear-gradient(to right, transparent calc(33.333% - 1px), rgba(255,255,255,.28) calc(33.333% - 1px), rgba(255,255,255,.28) calc(33.333% + 1px), transparent calc(33.333% + 1px)),
+          linear-gradient(to right, transparent calc(66.666% - 1px), rgba(255,255,255,.28) calc(66.666% - 1px), rgba(255,255,255,.28) calc(66.666% + 1px), transparent calc(66.666% + 1px)),
+          linear-gradient(to bottom, transparent calc(33.333% - 1px), rgba(255,255,255,.28) calc(33.333% - 1px), rgba(255,255,255,.28) calc(33.333% + 1px), transparent calc(33.333% + 1px)),
+          linear-gradient(to bottom, transparent calc(66.666% - 1px), rgba(255,255,255,.28) calc(66.666% - 1px), rgba(255,255,255,.28) calc(66.666% + 1px), transparent calc(66.666% + 1px));
+      }
+      .stage-empty {
+        position: absolute; inset: 0;
+        display: flex; align-items: center; justify-content: center;
+        color: var(--sub); font-size: 20px; text-align: center; padding: 20px;
+        pointer-events: none;
+      }
+      .overlay {
+        position: absolute; left: 0; right: 0; top: 0;
+        background: rgba(8, 12, 16, .72);
+        padding: 10px 14px 12px;
+      }
+      .overlay .status { font-size: 21px; font-weight: 700; overflow-wrap: anywhere; }
+      .overlay .reason { font-size: 16px; color: var(--sub); overflow-wrap: anywhere; }
+      .overlay .reason code { color: var(--warn); font-size: 17px; font-weight: 700; }
+      .framebar {
+        position: absolute; left: 0; bottom: 78px;
+        background: rgba(8, 12, 16, .72);
+        padding: 6px 12px;
+        font-size: 15px; font-variant-numeric: tabular-nums;
+        border-top-right-radius: 10px;
+      }
+      .framebar .dot {
+        display: inline-block; width: 12px; height: 12px; border-radius: 50%;
+        background: var(--ok); margin-right: 8px; vertical-align: -1px;
+      }
+      .exit-fs {
+        position: absolute; right: 10px; bottom: 10px;
+        min-height: 56px; padding: 10px 18px;
+        font-size: 18px; font-weight: 700;
+        color: #fff; background: rgba(160, 32, 28, .92);
+        border: 2px solid rgba(255,255,255,.65); border-radius: 12px;
+        cursor: pointer;
+      }
+
+      /* ---- buttons ---- */
+      h2 { font-size: 20px; margin: 26px 2px 10px; }
+      .tests { display: grid; gap: 14px; }
+      @media (min-width: 700px) { .tests { grid-template-columns: 1fr 1fr; } }
+      .test-btn {
+        display: flex; gap: 14px; align-items: flex-start; text-align: left;
+        width: 100%; min-height: 104px;
+        padding: 16px;
+        background: var(--panel);
+        color: var(--ink);
+        border: 2px solid var(--line); border-radius: 16px;
+        font: inherit; cursor: pointer;
+      }
+      .test-btn:active { background: var(--panel-2); }
+      .test-btn:disabled { opacity: .45; cursor: default; }
+      .test-btn .num {
+        flex: 0 0 auto;
+        width: 52px; height: 52px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 28px; font-weight: 800; color: #fff;
+      }
+      .test-btn .t { font-size: 22px; font-weight: 800; line-height: 1.35; }
+      .test-btn .d { font-size: 16px; color: var(--sub); margin-top: 4px; }
+      .n1 { background: var(--blue); }
+      .n2 { background: var(--green); }
+      .n3 { background: var(--amber); }
+      .n4 { background: var(--violet); }
+
+      .utils { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 16px; }
+      @media (max-width: 560px) { .utils { grid-template-columns: 1fr; } }
+      .util-btn {
+        min-height: 64px; padding: 12px 10px;
+        font: inherit; font-size: 19px; font-weight: 700;
+        color: var(--ink); background: var(--panel-2);
+        border: 2px solid var(--line); border-radius: 14px; cursor: pointer;
+      }
+      .util-btn:active { background: var(--panel); }
+
+      /* ---- log ---- */
+      .log-head {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 12px; margin: 26px 2px 10px; flex-wrap: wrap;
+      }
+      .log-head h2 { margin: 0; }
+      .copy-btn {
+        min-height: 60px; padding: 10px 26px;
+        font: inherit; font-size: 20px; font-weight: 800;
+        color: #fff; background: var(--blue);
+        border: none; border-radius: 14px; cursor: pointer;
+      }
+      .copy-btn:active { filter: brightness(1.2); }
+      .log-box {
+        background: #0a0e12;
+        border: 2px solid var(--line); border-radius: 14px;
+        padding: 14px;
+        max-height: 55dvh; overflow-y: auto;
+      }
+      .log-box pre {
+        margin: 0;
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        font-size: 13.5px; line-height: 1.65;
+        white-space: pre-wrap; overflow-wrap: anywhere;
+        user-select: text; -webkit-user-select: text;
+      }
+      .note { color: var(--sub); font-size: 16px; margin: 14px 2px 0; }
+
+      /* ---- environment panel ---- */
+      .env {
+        background: var(--panel);
+        border: 2px solid var(--line); border-radius: 16px;
+        padding: 14px 16px 16px;
+        margin: 0 0 14px;
+      }
+      .env h2 { margin: 0 0 10px; }
+      .env dl { margin: 0; display: grid; gap: 8px; }
+      .env dl > div {
+        display: grid; grid-template-columns: 190px 1fr; gap: 10px;
+        align-items: baseline;
+      }
+      @media (max-width: 560px) { .env dl > div { grid-template-columns: 1fr; gap: 0; } }
+      .env dt { color: var(--sub); font-size: 16px; }
+      .env dd { margin: 0; font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
+      .env dd.bad { color: var(--bad); }
+      .env dd.ok { color: var(--ok); }
+      .env dd.warn { color: var(--warn); }
+      .env-hint { margin: 12px 0 0; font-size: 16px; color: var(--warn); }
+      .env-hint:empty { display: none; }
+      .env .util-btn { width: 100%; margin-top: 12px; }
+
+      /* ---- camera mode group ---- */
+      .cam-group { grid-column: 1 / -1; }
+      .cam-group .cam-head {
+        display: flex; gap: 14px; align-items: center; margin-bottom: 10px;
+      }
+      .cam-group .cam-head .num {
+        flex: 0 0 auto;
+        width: 52px; height: 52px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 28px; font-weight: 800; color: #fff;
+      }
+      .cam-group .cam-head .t { font-size: 22px; font-weight: 800; line-height: 1.35; }
+      .cam-group .cam-head .d { font-size: 16px; color: var(--sub); margin-top: 2px; }
+      .cam-modes { display: grid; gap: 12px; }
+      @media (min-width: 700px) { .cam-modes { grid-template-columns: 1fr 1fr 1fr; } }
+      .cam-btn {
+        text-align: left; width: 100%; min-height: 96px;
+        padding: 14px 16px;
+        background: var(--panel); color: var(--ink);
+        border: 2px solid var(--green); border-radius: 16px;
+        font: inherit; cursor: pointer;
+      }
+      .cam-btn:active { background: var(--panel-2); }
+      .cam-btn:disabled { opacity: .45; cursor: default; }
+      .cam-btn .t { display: block; font-size: 20px; font-weight: 800; line-height: 1.35; }
+      .cam-btn .d { display: block; font-size: 15px; color: var(--sub); margin-top: 4px; overflow-wrap: anywhere; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="lead">ブラウザ版の第一歩として、Chromeでカメラ許可が <strong>denied</strong> になる原因を切り分けます。まず下の環境表示を確認し、診断を<strong>1つずつ</strong>押してください。終わったらログをコピーして送ってください。</p>
+
+      <section class="env" aria-label="環境情報">
+        <h2>環境（カメラ許可の切り分け）</h2>
+        <dl>
+          <div><dt>origin</dt><dd id="envOrigin">確認中</dd></div>
+          <div><dt>iframe内かどうか</dt><dd id="envIframe">確認中</dd></div>
+          <div><dt>カメラ許可（Permissions API）</dt><dd id="envPerm">確認中</dd></div>
+          <div><dt>デバイス（enumerateDevices）</dt><dd id="envDevices">確認中</dd></div>
+          <div><dt>secureContext</dt><dd id="envSecure">確認中</dd></div>
+        </dl>
+        <p class="env-hint" id="envHint"></p>
+        <button type="button" class="util-btn" id="envRefreshBtn">環境を再確認</button>
+      </section>
+
+      <section class="stage" id="stage" aria-label="カメラ映像">
+        <video id="video" autoplay muted playsinline></video>
+        <div class="grid" aria-hidden="true"></div>
+        <div class="stage-empty" id="stageEmpty">カメラ映像はまだ出ていません</div>
+        <div class="overlay">
+          <div class="status" id="statusText">待機中</div>
+          <div class="reason">理由コード：<code id="reasonCode">Idle</code></div>
+        </div>
+        <div class="framebar"><span class="dot" aria-hidden="true"></span><span id="frameInfo">描画フレーム 0</span></div>
+        <button type="button" class="exit-fs" id="exitFsBtn">全画面を解除</button>
+      </section>
+
+      <h2>診断（1つずつ試す）</h2>
+      <div class="tests">
+        <button type="button" class="test-btn" id="test1">
+          <span class="num n1">1</span>
+          <span>
+            <span class="t">全画面だけ</span>
+            <span class="d" style="display:block">documentElement を全画面化。カメラ・横向き固定は試さない。</span>
+          </span>
+        </button>
+        <div class="cam-group">
+          <div class="cam-head">
+            <span class="num n2">2</span>
+            <span>
+              <span class="t">カメラだけ（3方式）</span>
+              <span class="d" style="display:block">全画面化はしない。条件の違う3方式を1つずつ試し、結果とエラー名を比べる。</span>
+            </span>
+          </div>
+          <div class="cam-modes">
+            <button type="button" class="cam-btn" id="camPlain">
+              <span class="t">2a 条件なし</span>
+              <span class="d">video: true（カメラ指定なし）</span>
+            </button>
+            <button type="button" class="cam-btn" id="camIdeal">
+              <span class="t">2b 背面を希望</span>
+              <span class="d">facingMode: { ideal: 'environment' }</span>
+            </button>
+            <button type="button" class="cam-btn" id="camExact">
+              <span class="t">2c 背面を必須</span>
+              <span class="d">facingMode: { exact: 'environment' }</span>
+            </button>
+          </div>
+        </div>
+        <button type="button" class="test-btn" id="test3">
+          <span class="num n3">3</span>
+          <span>
+            <span class="t">同時開始（本命）</span>
+            <span class="d" style="display:block">タップ直後に全画面化とカメラ（2b方式）を同時に開始し、fullscreenchange 後に横向き固定。</span>
+          </span>
+        </button>
+        <button type="button" class="test-btn" id="test4">
+          <span class="num n4">4</span>
+          <span>
+            <span class="t">カメラ映像の後に全画面</span>
+            <span class="d" style="display:block">先に映像（2b方式）を出し、出てから全画面化し、fullscreenchange 後に横向き固定。</span>
+          </span>
+        </button>
+      </div>
+
+      <div class="utils">
+        <button type="button" class="util-btn" id="stopCamBtn">カメラを止める</button>
+        <button type="button" class="util-btn" id="snapshotBtn">今の状態を記録</button>
+        <button type="button" class="util-btn" id="resetBtn">リセット（全部止める）</button>
+      </div>
+
+      <div class="log-head">
+        <h2>時系列ログ</h2>
+        <button type="button" class="copy-btn" id="copyBtn">ログをコピー</button>
+      </div>
+      <div class="log-box" id="logBox"><pre id="logPre"></pre></div>
+      <p class="note">画面が止まったら、Androidの戻るボタンで閉じて開き直してください。映像はこの画面の中だけで表示し、どこにも送りません。</p>
+    </main>
+
+    <script>
+      (function () {
+        'use strict';
+
+        var video = document.getElementById('video');
+        var stageEmpty = document.getElementById('stageEmpty');
+        var statusText = document.getElementById('statusText');
+        var reasonCode = document.getElementById('reasonCode');
+        var frameInfo = document.getElementById('frameInfo');
+        var logPre = document.getElementById('logPre');
+        var logBox = document.getElementById('logBox');
+        var copyBtn = document.getElementById('copyBtn');
+        var testBtns = [
+          document.getElementById('test1'),
+          document.getElementById('camPlain'),
+          document.getElementById('camIdeal'),
+          document.getElementById('camExact'),
+          document.getElementById('test3'),
+          document.getElementById('test4')
+        ];
+        var envOrigin = document.getElementById('envOrigin');
+        var envIframe = document.getElementById('envIframe');
+        var envPerm = document.getElementById('envPerm');
+        var envDevices = document.getElementById('envDevices');
+        var envSecure = document.getElementById('envSecure');
+        var envHint = document.getElementById('envHint');
+
+        var pageStart = performance.now();
+        var testStart = pageStart;
+        var seq = 0;
+        var lines = [];
+        var frames = 0;
+        var lastFrameAt = performance.now();
+        var fsChangeCount = 0;
+        var stream = null;
+        var running = false;
+        var currentTest = 0;        // 1..4, 0 = none
+        var lockAttempted = false;
+        var fsChangeSeen = false;   // for the current fullscreen request
+        var visualTimers = [];
+        var camSeq = 0;             // invalidates a pending getUserMedia on stop/reset
+        var fsSeq = 0;              // invalidates a pending fullscreen request on exit/reset
+        var runSeq = 0;             // invalidates a test's late completion after reset
+        var lastCameraFailure = '';  // error name / failure code of the last camera attempt
+        var permState = '不明';
+
+        /* ---------- rendering heartbeat ---------- */
+        function rafLoop() {
+          frames += 1;
+          lastFrameAt = performance.now();
+          requestAnimationFrame(rafLoop);
+        }
+        requestAnimationFrame(rafLoop);
+        setInterval(function () {
+          var t = new Date();
+          var hh = ('0' + t.getHours()).slice(-2);
+          var mm = ('0' + t.getMinutes()).slice(-2);
+          var ss = ('0' + t.getSeconds()).slice(-2);
+          frameInfo.textContent = '描画フレーム ' + frames + '／' + hh + ':' + mm + ':' + ss;
+        }, 250);
+
+        /* ---------- snapshot / log ---------- */
+        function snap() {
+          var vv = window.visualViewport;
+          var o = (screen.orientation && screen.orientation.type) || '不明';
+          var oa = (screen.orientation && typeof screen.orientation.angle === 'number')
+            ? screen.orientation.angle : '不明';
+          return {
+            inner: window.innerWidth + 'x' + window.innerHeight,
+            vv: vv ? (Math.round(vv.width) + 'x' + Math.round(vv.height) + '@' + vv.scale +
+                      '・offset(' + Math.round(vv.offsetLeft) + ',' + Math.round(vv.offsetTop) + ')') : 'なし',
+            orient: o + '/' + oa,
+            fs: document.fullscreenElement ? 'あり' : 'なし',
+            vis: document.visibilityState,
+            focus: document.hasFocus() ? 'あり' : 'なし',
+            frames: frames
+          };
+        }
+        function snapText(s) {
+          return 'inner=' + s.inner + '／visualViewport=' + s.vv + '／向き=' + s.orient +
+                 '／fullscreenElement=' + s.fs + '／表示状態=' + s.vis + '／フォーカス=' + s.focus +
+                 '／描画フレーム累計=' + s.frames;
+        }
+        function log(msg) {
+          seq += 1;
+          var ms = Math.round(performance.now() - testStart);
+          var line = seq + '. +' + ms + 'ms ' + msg;
+          lines.push(line);
+          logPre.textContent = lines.join('\n');
+          logBox.scrollTop = logBox.scrollHeight;
+        }
+        function setStatus(status, reason) {
+          if (status) statusText.textContent = status;
+          if (reason) reasonCode.textContent = reason;
+          log('診断結果（' + statusText.textContent + '／理由：' + reasonCode.textContent + '）');
+        }
+        function errText(e) {
+          if (!e) return '不明';
+          return (e.name || 'Error') + (e.message ? '：' + e.message : '');
+        }
+        function setRunning(on) {
+          running = on;
+          testBtns.forEach(function (b) { b.disabled = on; });
+        }
+
+        /* ---------- environment ---------- */
+        function inIframe() {
+          try { return window.self !== window.top; } catch (e) { return true; }
+        }
+        function originText() {
+          var o = '';
+          try { o = window.location.origin || ''; } catch (e) { o = ''; }
+          if (!o || o === 'null') return 'null（file:// など、originなし）';
+          return o;
+        }
+        function showPerm(state) {
+          permState = state;
+          envPerm.textContent = state;
+          envPerm.className = state === 'granted' ? 'ok' : (state === 'denied' ? 'bad' : 'warn');
+          if (state === 'denied') {
+            envHint.textContent = '許可状態が denied の間は、カメラを要求しても許可ダイアログは表示されず、即座に NotAllowedError になります。';
+          } else if (state === 'prompt') {
+            envHint.textContent = '許可状態が prompt なら、カメラ要求時に許可ダイアログが出るはずです。';
+          } else if (state === 'granted') {
+            envHint.textContent = 'カメラは許可済みです。映像が出ない場合は、方式ごとの結果とエラー名を見てください。';
+          } else {
+            envHint.textContent = '';
+          }
+        }
+        function refreshPermission(why) {
+          if (!navigator.permissions || !navigator.permissions.query) {
+            showPerm('取得不可（Permissions APIなし）');
+            if (why) log('カメラ許可の状態（' + why + '）：取得不可（Permissions APIなし）');
+            return Promise.resolve();
+          }
+          return navigator.permissions.query({ name: 'camera' }).then(function (p) {
+            showPerm(p.state);
+            if (why) log('カメラ許可の状態（' + why + '）：' + p.state);
+            p.onchange = function () {
+              showPerm(p.state);
+              log('カメラ許可の状態が変わった：' + p.state);
+            };
+          }).catch(function (e) {
+            showPerm('取得失敗');
+            if (why) log('カメラ許可の状態（' + why + '）：取得失敗（エラー名=' + (e && e.name) + '／' + errText(e) + '）');
+          });
+        }
+        function refreshDevices(why) {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+            envDevices.textContent = '取得不可（enumerateDevicesなし）';
+            envDevices.className = 'bad';
+            if (why) log('デバイス一覧（' + why + '）：取得不可（enumerateDevicesなし）');
+            return Promise.resolve();
+          }
+          return navigator.mediaDevices.enumerateDevices().then(function (list) {
+            var counts = {};
+            var labelled = 0;
+            list.forEach(function (d) {
+              counts[d.kind] = (counts[d.kind] || 0) + 1;
+              if (d.label) labelled += 1;
+            });
+            var kinds = Object.keys(counts).sort().map(function (k) {
+              return k + ' ' + counts[k] + '件';
+            }).join('／');
+            var text = '合計' + list.length + '件' + (kinds ? '（' + kinds + '）' : '') +
+                       '／ラベルあり' + labelled + '件';
+            envDevices.textContent = text;
+            envDevices.className = (counts.videoinput > 0) ? 'ok' : 'bad';
+            if (why) log('デバイス一覧（' + why + '）：' + text);
+          }).catch(function (e) {
+            envDevices.textContent = '取得失敗（' + (e && e.name) + '）';
+            envDevices.className = 'bad';
+            if (why) log('デバイス一覧（' + why + '）：取得失敗（エラー名=' + (e && e.name) + '／' + errText(e) + '）');
+          });
+        }
+        function refreshEnvironment(why) {
+          envOrigin.textContent = originText();
+          var framed = inIframe();
+          envIframe.textContent = framed ? 'はい（iframe内）' : 'いいえ（トップレベル）';
+          envIframe.className = framed ? 'warn' : 'ok';
+          envSecure.textContent = window.isSecureContext ? 'true' : 'false';
+          envSecure.className = window.isSecureContext ? 'ok' : 'bad';
+          if (why) {
+            log('環境（' + why + '）：origin=' + originText() +
+                '／iframe内=' + (framed ? 'はい' : 'いいえ') +
+                '／secureContext=' + window.isSecureContext);
+          }
+          refreshPermission(why);
+          refreshDevices(why);
+        }
+        function logEnvironment() {
+          log('環境：userAgent=' + navigator.userAgent);
+          log('環境：getUserMedia=' + !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) +
+              '／fullscreenEnabled=' + document.fullscreenEnabled +
+              '／orientation.lock=' + !!(screen.orientation && screen.orientation.lock) +
+              '／devicePixelRatio=' + window.devicePixelRatio);
+          log('環境：' + snapText(snap()));
+          refreshEnvironment('初期');
+        }
+
+        /* ---------- global events ---------- */
+        document.addEventListener('fullscreenchange', function () {
+          fsChangeCount += 1;
+          var entered = !!document.fullscreenElement;
+          if (entered) fsChangeSeen = true;
+          log('fullscreenchange（' + (entered ? '全画面に入った' : '全画面を出た') +
+              '／累計' + fsChangeCount + '回／' + snapText(snap()) + '）');
+          if (entered && (currentTest === 3 || currentTest === 4) && !lockAttempted) {
+            lockLandscape();
+          }
+          if (!entered) unlockOrientation('全画面を出たため');
+        });
+        document.addEventListener('fullscreenerror', function () {
+          log('fullscreenerror（' + snapText(snap()) + '）');
+        });
+        document.addEventListener('visibilitychange', function () {
+          log('画面の表示状態が変わった：' + document.visibilityState + '（' + snapText(snap()) + '）');
+        });
+        window.addEventListener('resize', function () {
+          log('resize（' + snapText(snap()) + '）');
+        });
+        if (screen.orientation && screen.orientation.addEventListener) {
+          screen.orientation.addEventListener('change', function () {
+            log('画面の向きが変わった（' + snapText(snap()) + '）');
+          });
+        }
+        if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+          navigator.mediaDevices.addEventListener('devicechange', function () {
+            log('デバイス構成が変わった（devicechange）');
+            refreshDevices('devicechange');
+          });
+        }
+        ['loadedmetadata', 'playing', 'waiting', 'pause', 'stalled', 'error'].forEach(function (name) {
+          video.addEventListener(name, function () {
+            log('video ' + name + '（映像=' + video.videoWidth + 'x' + video.videoHeight +
+                '／readyState=' + video.readyState + '）');
+            if (name === 'playing') stageEmpty.style.display = 'none';
+          });
+        });
+
+        /* ---------- orientation ---------- */
+        function lockLandscape() {
+          lockAttempted = true;
+          if (!screen.orientation || !screen.orientation.lock) {
+            log('横向き固定：この環境には orientation.lock がない');
+            return Promise.resolve(false);
+          }
+          log('横向き固定要求開始（orientation.lock(\'landscape\')）');
+          var p;
+          try {
+            p = screen.orientation.lock('landscape');
+          } catch (e) {
+            log('横向き固定の結果：失敗（理由：Lock:' + errText(e) + '）');
+            return Promise.resolve(false);
+          }
+          return Promise.resolve(p).then(function () {
+            log('横向き固定の結果：成功（' + snapText(snap()) + '）');
+            return true;
+          }).catch(function (e) {
+            log('横向き固定の結果：失敗（理由：Lock:' + errText(e) + '／' + snapText(snap()) + '）');
+            return false;
+          });
+        }
+        function unlockOrientation(why) {
+          if (screen.orientation && screen.orientation.unlock) {
+            try {
+              screen.orientation.unlock();
+              log('横向き固定を解除（' + why + '）');
+            } catch (e) {
+              log('横向き固定の解除に失敗（' + errText(e) + '）');
+            }
+          }
+        }
+
+        /* ---------- fullscreen ---------- */
+        function scheduleVisualChecks(baseline, label) {
+          visualTimers.forEach(clearTimeout);
+          visualTimers = [];
+          [350, 1200, 2500].forEach(function (delay) {
+            var id = setTimeout(function () {
+              var now = snap();
+              var frameDelta = now.frames - baseline.frames;
+              var sinceFrame = Math.round(performance.now() - lastFrameAt);
+              log('見た目確認（全画面要求から約' + delay + 'ms）：fullscreenchange=' +
+                  (fsChangeSeen ? '受信' : '未受信') +
+                  '／inner=' + baseline.inner + '→' + now.inner +
+                  (baseline.inner === now.inner ? '（変化なし）' : '（変化あり）') +
+                  '／visualViewport=' + baseline.vv + '→' + now.vv +
+                  '／向き=' + baseline.orient + '→' + now.orient +
+                  '／fullscreenElement=' + now.fs +
+                  '／描画=要求後' + frameDelta + 'フレーム・最終' + sinceFrame + 'ms前' +
+                  '／表示状態=' + now.vis);
+              if (delay === 2500) {
+                if (document.fullscreenElement && frameDelta < 3) {
+                  setStatus('失敗：全画面のPromiseは解決したが描画が止まっている（' + label + '）',
+                            'FullscreenPromiseResolvedButVisualFrozen');
+                  log('ログの成功と実情が食い違う状態。全画面の解除を試みる。');
+                  exitFullscreen('見た目確認の失敗のため');
+                } else if (document.fullscreenElement) {
+                  log('見た目確認：描画は進んでいる。上の表題帯が残っている場合は目視で知らせてください（理由：HostHeaderRemains）。');
+                } else {
+                  log('見た目確認：fullscreenElement がない（全画面に入っていない、または既に出た）。');
+                }
+              }
+            }, delay);
+            visualTimers.push(id);
+          });
+        }
+
+        // Starts synchronously: requestFullscreen is called before any await,
+        // so test 3 can start camera in the same tap tick.
+        function requestFullscreen(label) {
+          var mySeq = ++fsSeq;
+          var baseline = snap();
+          fsChangeSeen = false;
+          log('見た目確認の基準（全画面要求の前）：' + snapText(baseline));
+          log('全画面要求開始（requestFullscreen／対象：document.documentElement／' + label + '）');
+          var p;
+          try {
+            p = document.documentElement.requestFullscreen();
+          } catch (e) {
+            log('全画面要求の結果：失敗（理由：' + errText(e) + '）');
+            return Promise.resolve(false);
+          }
+          return Promise.resolve(p).then(function () {
+            if (mySeq !== fsSeq) {
+              log('全画面要求が遅れて解決したが、解除・リセット済みのため全画面を解除する（' + label + '）');
+              exitFullscreen('遅れて入った全画面の後始末');
+              return false;
+            }
+            log('全画面要求のPromise解決（' + label + '／まだ成功判定しない／fullscreenchange=' +
+                (fsChangeSeen ? '受信済み' : '未受信') + '／' + snapText(snap()) + '）');
+            scheduleVisualChecks(baseline, label);
+            return true;
+          }).catch(function (e) {
+            log('全画面要求の結果：失敗（理由：' + errText(e) + '／' + snapText(snap()) + '）');
+            return false;
+          });
+        }
+
+        function exitFullscreen(why) {
+          fsSeq += 1;
+          if (!document.fullscreenElement) {
+            log('全画面解除：全画面ではないので何もしない（' + why + '）');
+            return Promise.resolve();
+          }
+          log('全画面解除を開始（' + why + '）');
+          var p;
+          try {
+            p = document.exitFullscreen();
+          } catch (e) {
+            log('全画面解除の結果：失敗（' + errText(e) + '）');
+            return Promise.resolve();
+          }
+          return Promise.resolve(p).then(function () {
+            log('全画面解除の結果：成功（' + snapText(snap()) + '）');
+          }).catch(function (e) {
+            log('全画面解除の結果：失敗（' + errText(e) + '）');
+          });
+        }
+
+        /* ---------- camera ---------- */
+        function stopCamera(why) {
+          camSeq += 1;
+          if (stream) {
+            stream.getTracks().forEach(function (t) { t.stop(); });
+            stream = null;
+            log('カメラを止めた（' + why + '）');
+          }
+          video.srcObject = null;
+          stageEmpty.style.display = 'flex';
+        }
+
+        var CAM_MODES = {
+          plain: {
+            label: '2a 条件なし video:true',
+            constraints: { video: true, audio: false }
+          },
+          ideal: {
+            label: '2b facingMode ideal environment',
+            constraints: {
+              video: {
+                facingMode: { ideal: 'environment' },
+                width: { ideal: 1920 },
+                height: { ideal: 1080 }
+              },
+              audio: false
+            }
+          },
+          exact: {
+            label: '2c facingMode exact environment',
+            constraints: {
+              video: { facingMode: { exact: 'environment' } },
+              audio: false
+            }
+          }
+        };
+
+        // Starts synchronously: getUserMedia is called before any await.
+        // Success requires the video to actually be displayed and advancing
+        // (verifyVideoRendering), not just a resolved getUserMedia promise.
+        function startCamera(label, modeKey) {
+          var mode = CAM_MODES[modeKey] || CAM_MODES.ideal;
+          lastCameraFailure = '';
+          if (stream) stopCamera('再起動のため');
+          var mySeq = ++camSeq;
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            lastCameraFailure = 'NoGetUserMedia';
+            log('カメラ要求の結果：失敗（' + mode.label + '／エラー名=NoGetUserMedia）');
+            return Promise.resolve(false);
+          }
+          log('許可要求開始（getUserMedia／方式=' + mode.label +
+              '／条件=' + JSON.stringify(mode.constraints) +
+              '／要求前の許可状態=' + permState + '／' + label + '）');
+          var p;
+          try {
+            p = navigator.mediaDevices.getUserMedia(mode.constraints);
+          } catch (e) {
+            lastCameraFailure = (e && e.name) || 'Error';
+            log('許可要求の結果：失敗（' + mode.label + '／エラー名=' + lastCameraFailure +
+                '／' + errText(e) + '）');
+            refreshEnvironment('カメラ失敗後');
+            return Promise.resolve(false);
+          }
+          return p.then(function (s) {
+            if (mySeq !== camSeq) {
+              s.getTracks().forEach(function (t) { t.stop(); });
+              log('許可要求が遅れて成功したが、停止・リセット済みのため映像を止めた（' + label + '）');
+              return false;
+            }
+            stream = s;
+            log('許可要求の結果：成功（' + mode.label + '／映像を取得）');
+            var track = s.getVideoTracks()[0];
+            if (track) {
+              var st = track.getSettings ? track.getSettings() : {};
+              log('映像トラック取得（' + (st.width || '?') + 'x' + (st.height || '?') +
+                  '／' + (st.frameRate || '?') + 'fps／facingMode=' + (st.facingMode || '?') + '）');
+              track.addEventListener('ended', function () { log('映像トラックが終了した'); });
+              track.addEventListener('mute', function () { log('映像トラックがミュートされた'); });
+              track.addEventListener('unmute', function () { log('映像トラックのミュートが解けた'); });
+            }
+            video.srcObject = s;
+            log('映像をvideo要素につないだ');
+            log('video.play()開始（表示開始）');
+            return Promise.resolve(video.play()).then(function () {
+              log('video.play()の結果：成功（映像=' + video.videoWidth + 'x' + video.videoHeight + '）');
+              return waitPlaying();
+            }).then(function (playing) {
+              if (!playing) {
+                lastCameraFailure = 'VideoNotPlaying';
+                log('カメラ判定：失敗（' + mode.label + '／理由=VideoNotPlaying）');
+                refreshEnvironment('カメラ判定後');
+                return false;
+              }
+              return verifyVideoRendering(label + '／' + mode.label).then(function (ok) {
+                if (!ok) lastCameraFailure = 'VideoNotRendering';
+                log('カメラ判定：' + (ok ? '成功（映像表示＋描画進行を確認）' : '失敗（理由=VideoNotRendering）') +
+                    '（' + mode.label + '）');
+                refreshEnvironment('カメラ判定後');
+                return ok;
+              });
+            }).catch(function (e) {
+              lastCameraFailure = (e && e.name) || 'Error';
+              log('video.play()の結果：失敗（' + mode.label + '／エラー名=' + lastCameraFailure +
+                  '／' + errText(e) + '）');
+              refreshEnvironment('カメラ失敗後');
+              return false;
+            });
+          }).catch(function (e) {
+            lastCameraFailure = (e && e.name) || 'Error';
+            log('許可要求の結果：失敗（' + mode.label + '／エラー名=' + lastCameraFailure +
+                '／' + errText(e) + '／' + snapText(snap()) + '）');
+            refreshEnvironment('カメラ失敗後');
+            return false;
+          });
+        }
+
+        function waitPlaying() {
+          if (!video.paused && video.readyState >= 3) return Promise.resolve(true);
+          return new Promise(function (resolve) {
+            var done = false;
+            function finish(ok, why) {
+              if (done) return;
+              done = true;
+              video.removeEventListener('playing', onPlaying);
+              log('映像再生の確認：' + (ok ? '再生中' : '確認できず') + '（' + why + '）');
+              resolve(ok);
+            }
+            function onPlaying() { finish(true, 'playingイベント'); }
+            video.addEventListener('playing', onPlaying);
+            setTimeout(function () {
+              finish(!video.paused && video.readyState >= 2, '5秒待った後の状態');
+            }, 5000);
+          });
+        }
+
+        // Success = the video is actually on screen and frames keep coming:
+        // non-zero video size, non-zero displayed size, not paused, video
+        // frames (requestVideoFrameCallback, else currentTime) advancing,
+        // and the page itself still rendering (rAF heartbeat).
+        function verifyVideoRendering(label) {
+          return new Promise(function (resolve) {
+            var startFrames = frames;
+            var startTime = video.currentTime;
+            var videoFrames = 0;
+            var done = false;
+            var rect = video.getBoundingClientRect();
+            log('映像表示確認開始（' + label + '／映像=' + video.videoWidth + 'x' + video.videoHeight +
+                '／表示サイズ=' + Math.round(rect.width) + 'x' + Math.round(rect.height) +
+                '／readyState=' + video.readyState + '／paused=' + video.paused + '）');
+            function onVideoFrame() {
+              videoFrames += 1;
+              if (!done && video.requestVideoFrameCallback) {
+                video.requestVideoFrameCallback(onVideoFrame);
+              }
+            }
+            if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(onVideoFrame);
+            setTimeout(function () {
+              done = true;
+              var rafDelta = frames - startFrames;
+              var timeDelta = video.currentTime - startTime;
+              var rect2 = video.getBoundingClientRect();
+              var visible = video.videoWidth > 0 && video.videoHeight > 0 &&
+                            rect2.width > 0 && rect2.height > 0 &&
+                            !video.paused && video.readyState >= 2;
+              var advancing = videoFrames >= 2 || timeDelta > 0.2;
+              var ok = visible && advancing && rafDelta >= 3;
+              log('映像表示確認の結果：' + (ok ? '成功' : '失敗') +
+                  '（映像フレーム=' + videoFrames + '件／再生位置の進み=' + timeDelta.toFixed(2) + '秒' +
+                  '／描画フレーム+' + rafDelta +
+                  '／表示サイズ=' + Math.round(rect2.width) + 'x' + Math.round(rect2.height) +
+                  '／readyState=' + video.readyState + '／paused=' + video.paused +
+                  '／表示状態=' + document.visibilityState + '）');
+              resolve(ok);
+            }, 1200);
+          });
+        }
+
+        /* ---------- tests ---------- */
+        function beginTest(display, title, numeric) {
+          var id = ++runSeq;
+          currentTest = numeric;
+          lockAttempted = false;
+          testStart = performance.now();
+          log('― 診断' + display + '：' + title + '／開始：' + new Date().toISOString() + ' ―');
+          log('タップ（診断' + display + '：' + title + '）');
+          return id;
+        }
+
+        function test1() {
+          if (running) return;
+          setRunning(true);
+          var id = beginTest('1', '全画面だけ（documentElement）', 1);
+          setStatus('診断1：全画面だけを試しています', 'FullscreenOnlyRequesting');
+          stopCamera('診断1はカメラなしのため');
+          requestFullscreen('診断1').then(function (ok) {
+            if (id !== runSeq) return;
+            if (ok) {
+              setStatus('診断1：全画面のPromiseは解決。見た目を確認中', 'FullscreenOnlyPromiseResolved');
+            } else {
+              setStatus('診断1：全画面だけ 失敗', 'FullscreenOnlyFailed');
+            }
+            setRunning(false);
+          });
+        }
+
+        function cameraTest(modeKey) {
+          if (running) return;
+          var mode = CAM_MODES[modeKey];
+          var display = mode.label.split(' ')[0];  // 2a / 2b / 2c
+          setRunning(true);
+          var id = beginTest(display, 'カメラだけ（' + mode.label + '）', 2);
+          setStatus('診断' + display + '：カメラだけ（' + mode.label + '）を試しています',
+                    'CameraOnlyRequesting_' + modeKey);
+          exitFullscreen('診断' + display + 'は全画面なしのため').then(function () {
+            if (id !== runSeq) return false;
+            return startCamera('診断' + display, modeKey);
+          }).then(function (ok) {
+            if (id !== runSeq) return;
+            if (ok) {
+              setStatus('診断' + display + '：カメラだけ 成功（映像表示＋描画進行を確認）',
+                        'CameraOnlyPlaying_' + modeKey);
+            } else {
+              setStatus('診断' + display + '：カメラだけ 失敗（' + (lastCameraFailure || '不明') + '）',
+                        'CameraOnlyFailed_' + modeKey + '_' + (lastCameraFailure || 'Unknown'));
+            }
+            setRunning(false);
+          });
+        }
+
+        function test3() {
+          if (running) return;
+          setRunning(true);
+          var id = beginTest('3', '同時開始（全画面＋カメラ→横向き固定）', 3);
+          setStatus('診断3：全画面とカメラを同時開始しています', 'SimultaneousRequesting');
+          if (stream) stopCamera('診断3の開始前');
+          // Both APIs are invoked in this same tap tick; neither is awaited first.
+          var fsPromise = requestFullscreen('診断3');
+          var camPromise = startCamera('診断3', 'ideal');
+          log('同時開始：全画面要求と許可要求を同じタップで開始した。横向き固定はfullscreenchange後に行う。');
+          Promise.all([fsPromise, camPromise]).then(function (r) {
+            if (id !== runSeq) return;
+            var fsOk = r[0], camOk = r[1];
+            if (fsOk && camOk) {
+              setStatus('診断3：同時開始 成功（全画面Promise解決＋映像再生中）。見た目と横向きを確認中',
+                        'SimultaneousPlaying');
+            } else if (fsOk && !camOk) {
+              setStatus('診断3：全画面は進んだがカメラ失敗（' + (lastCameraFailure || '不明') + '）',
+                        'SimultaneousFullscreenOkCameraFailed_' + (lastCameraFailure || 'Unknown'));
+            } else if (!fsOk && camOk) {
+              setStatus('診断3：カメラは成功したが全画面失敗', 'SimultaneousCameraOkFullscreenFailed');
+            } else {
+              setStatus('診断3：同時開始 両方失敗（カメラ：' + (lastCameraFailure || '不明') + '）',
+                        'SimultaneousBothFailed_' + (lastCameraFailure || 'Unknown'));
+            }
+            if (!lockAttempted) {
+              log('横向き固定：fullscreenchange未受信のため、まだ開始していない。');
+            }
+            setRunning(false);
+          });
+        }
+
+        function test4() {
+          if (running) return;
+          setRunning(true);
+          var id = beginTest('4', 'カメラ映像の後に全画面化（→横向き固定）', 4);
+          setStatus('診断4：まずカメラ映像を出しています', 'CameraThenFullscreenCameraRequesting');
+          exitFullscreen('診断4の開始前').then(function () {
+            if (id !== runSeq) return false;
+            return startCamera('診断4', 'ideal');
+          }).then(function (camOk) {
+            if (id !== runSeq) return null;
+            if (!camOk) {
+              setStatus('診断4：カメラ失敗（' + (lastCameraFailure || '不明') + '）のため全画面化しない',
+                        'CameraThenFullscreenCameraFailed_' + (lastCameraFailure || 'Unknown'));
+              setRunning(false);
+              return null;
+            }
+            log('映像が出たので、全画面化を開始する');
+            setStatus('診断4：映像再生中。全画面化しています', 'CameraThenFullscreenRequesting');
+            return requestFullscreen('診断4').then(function (fsOk) {
+              if (id !== runSeq) return;
+              if (fsOk) {
+                setStatus('診断4：映像後の全画面Promise解決。見た目と横向きを確認中',
+                          'CameraThenFullscreenPromiseResolved');
+              } else {
+                setStatus('診断4：映像は出たが全画面失敗', 'CameraThenFullscreenFailed');
+              }
+              if (!lockAttempted) {
+                log('横向き固定：fullscreenchange未受信のため、まだ開始していない。');
+              }
+              setRunning(false);
+            });
+          });
+        }
+
+        testBtns[0].addEventListener('click', test1);
+        testBtns[1].addEventListener('click', function () { cameraTest('plain'); });
+        testBtns[2].addEventListener('click', function () { cameraTest('ideal'); });
+        testBtns[3].addEventListener('click', function () { cameraTest('exact'); });
+        testBtns[4].addEventListener('click', test3);
+        testBtns[5].addEventListener('click', test4);
+        document.getElementById('envRefreshBtn').addEventListener('click', function () {
+          log('タップ（環境を再確認）');
+          refreshEnvironment('再確認');
+        });
+
+        document.getElementById('exitFsBtn').addEventListener('click', function () {
+          log('タップ（全画面を解除）');
+          exitFullscreen('利用者のタップ');
+        });
+        document.getElementById('stopCamBtn').addEventListener('click', function () {
+          log('タップ（カメラを止める）');
+          stopCamera('利用者のタップ');
+          setStatus('カメラを止めました', 'CameraStopped');
+        });
+        document.getElementById('snapshotBtn').addEventListener('click', function () {
+          log('今の状態：' + snapText(snap()) +
+              '／映像=' + video.videoWidth + 'x' + video.videoHeight +
+              '／video.paused=' + video.paused + '／readyState=' + video.readyState +
+              '／fullscreenchange累計=' + fsChangeCount + '回');
+          refreshEnvironment('状態記録');
+        });
+        document.getElementById('resetBtn').addEventListener('click', function () {
+          log('タップ（リセット）');
+          runSeq += 1;
+          visualTimers.forEach(clearTimeout);
+          visualTimers = [];
+          stopCamera('リセット');
+          exitFullscreen('リセット');
+          unlockOrientation('リセット');
+          currentTest = 0;
+          setRunning(false);
+          setStatus('待機中', 'Idle');
+        });
+
+        /* ---------- copy ---------- */
+        copyBtn.addEventListener('click', function () {
+          var text = 'カメラ全画面診断（保存：' + new Date().toISOString() + '）\n' +
+                     '理由コード：' + reasonCode.textContent + '\n' +
+                     lines.join('\n');
+          function done(ok) {
+            copyBtn.textContent = ok ? 'コピーしました' : 'コピー失敗（ログを長押しで選択）';
+            log('ログのコピー：' + (ok ? '成功' : '失敗'));
+            setTimeout(function () { copyBtn.textContent = 'ログをコピー'; }, 2500);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () { done(true); })
+              .catch(function () { fallbackCopy(text, done); });
+          } else {
+            fallbackCopy(text, done);
+          }
+        });
+        function fallbackCopy(text, done) {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          var ok = false;
+          try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+          document.body.removeChild(ta);
+          done(ok);
+        }
+
+        /* ---------- init ---------- */
+        log('カメラ全画面診断を開いた：' + new Date().toISOString());
+        logEnvironment();
+      })();
+    </script>
+  </body>
+</html>
