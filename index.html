@@ -57,7 +57,7 @@ const startScreen=$('startScreen'), stage=$('stage'), video=$('video'), grid=$('
 const startBtn=$('startBtn'), enterBtn=$('enterBtn'), message=$('message'), status=$('status');
 const recordBtn=$('recordBtn'), stopBtn=$('stopBtn'), exitBtn=$('exitBtn'), download=$('download');
 let stream=null, recorder=null, chunks=[], downloadUrl=null;
-const points={nearLeft:[.08,.92],nearRight:[.92,.92],farRight:[.72,.18],farLeft:[.28,.18],kitchenNear:[.5,.68],kitchenFar:[.5,.38],net:[.5,.52]};
+const points={nearLeft:[.10,.86],nearRight:[.90,.86],farRight:[.72,.18],farLeft:[.28,.18],kitchenNear:[.5,.68],kitchenFar:[.5,.38],net:[.5,.52]};let activePoint=null;
 const svgNS='http://www.w3.org/2000/svg';
 function el(name,attrs){const e=document.createElementNS(svgNS,name);for(const k in attrs)e.setAttribute(k,attrs[k]);return e}
 function lerp(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}
@@ -76,29 +76,31 @@ function drawGrid(){
   line(courtPoint(.5,0),courtPoint(.5,yNear));
   line(courtPoint(.5,yFar),courtPoint(.5,1));
   for(const [name,p] of Object.entries(points)){
-    const c=el('circle',{cx:p[0]*100+'%',cy:p[1]*100+'%',r:18,class:'handle','data-point':name});
+    const c=el('circle',{cx:p[0]*100+'%',cy:p[1]*100+'%',r:11,class:'handle','data-point':name});
     c.addEventListener('pointerdown',startDrag);
     grid.appendChild(c);
   }
 }
 function startDrag(ev){
-  ev.preventDefault();
-  const name=ev.currentTarget.dataset.point;
-  const move=e=>{
-    const r=grid.getBoundingClientRect();
-    points[name]=[Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))];
-    drawGrid();
-  };
-  const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up)};
-  addEventListener('pointermove',move);addEventListener('pointerup',up);
+  ev.preventDefault();ev.stopPropagation();
+  activePoint=ev.currentTarget.dataset.point;
+  grid.setPointerCapture(ev.pointerId);
 }
+grid.addEventListener('pointermove',e=>{
+  if(!activePoint)return;
+  const r=grid.getBoundingClientRect();
+  points[activePoint]=[Math.min(.98,Math.max(.02,(e.clientX-r.left)/r.width)),Math.min(.96,Math.max(.04,(e.clientY-r.top)/r.height))];
+  drawGrid();
+});
+grid.addEventListener('pointerup',()=>{activePoint=null});
+grid.addEventListener('pointercancel',()=>{activePoint=null});
 async function cameraPermission(){
   try{return (await navigator.permissions.query({name:'camera'})).state}catch{return 'prompt'}
 }
 async function startCamera(){
   if(stream) return stream;
   stream=await navigator.mediaDevices.getUserMedia({
-    video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:60}},
+    video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},aspectRatio:{ideal:16/9},frameRate:{ideal:60}},
     audio:false
   });
   video.srcObject=stream;
