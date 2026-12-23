@@ -69,7 +69,7 @@ function drawGrid(){
   grid.innerHTML='';
   const nl=points.nearLeft,nr=points.nearRight,fr=points.farRight,fl=points.farLeft;
   line(nl,nr);line(nr,fr);line(fr,fl);line(fl,nl);
-  line(courtPoint(0,.5),courtPoint(1,.5),'line net');
+  line(courtPoint(0,1-points.net[1]),courtPoint(1,1-points.net[1]),'line net');
   const kn=points.kitchenNear[1],kf=points.kitchenFar[1];
   // Kitchen lines follow the court perspective at the dragged height.
   const yNear=1-kn, yFar=1-kf;
@@ -95,7 +95,7 @@ function startDrag(ev){
 addEventListener('pointermove',e=>{
   if(!activePoint)return;
   const r=grid.getBoundingClientRect();
-  points[activePoint]=[Math.min(.98,Math.max(.02,(e.clientX-r.left)/r.width)),Math.min(.96,Math.max(.04,(e.clientY-r.top)/r.height))];
+  const nx=Math.min(.98,Math.max(.02,(e.clientX-r.left)/r.width)),ny=Math.min(.96,Math.max(.04,(e.clientY-r.top)/r.height));points[activePoint]=['kitchenNear','kitchenFar','net'].includes(activePoint)?[.5,ny]:[nx,ny];
   drawGrid();
 });
 addEventListener('pointerup',()=>{activePoint=null});
