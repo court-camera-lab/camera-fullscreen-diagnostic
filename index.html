@@ -14,6 +14,7 @@ button{font:inherit;font-weight:800;border:0;border-radius:16px;min-height:64px;
 #startBtn,#enterBtn,.choiceBtn{font-size:26px;background:#ffd43b;color:#111;min-width:min(88vw,420px)}
 .choiceBtn{background:#fff}
 #progress{font-size:18px;color:#aebccb;font-weight:800}
+#illustration svg{width:min(88vw,520px);height:auto;background:#17365d;border-radius:18px}
 #enterBtn{display:none}
 #stage{display:none;position:fixed;inset:0;background:#000;overflow:hidden}
 #stage.active{display:block}
@@ -39,7 +40,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 <section id="startScreen">
   <div id="progress"></div>
   <h1 id="pageTitle">ピックルボール撮影</h1>
-  <p id="pageText">どちらで撮りますか？</p>
+  <p id="pageText">どちらで撮りますか？</p><div id="illustration" aria-hidden="true"></div>
   <button class="choiceBtn" id="pairBtn" type="button">いつものペア</button>
   <button class="choiceBtn" id="guestBtn" type="button">ゲスト</button>
   <button id="startBtn" type="button" style="display:none">カメラを始める</button>
@@ -136,7 +137,9 @@ async function enterStage(){
 
 const pages=[
  {title:'どちらで撮りますか？',text:'いつものペアは記録を残します。ゲストは記録を残しません。',choices:[['いつものペア','pair'],['ゲスト','guest']]},
- {title:'撮る場所はどちらですか？',text:'後ろからは、位置取りと失点した場所が見やすいです。横からは、ボールの高さが見やすいです。',choices:[['後ろから','rear'],['横から','side']]},
+ {title:'後ろから撮る',text:'位置取りと、失点した場所が見やすいです。',art:'rear',choices:[['次へ','next']]},
+ {title:'横から撮る',text:'ボールの高さが見やすいです。',art:'side',choices:[['次へ','next']]},
+ {title:'撮る場所はどちらですか？',text:'後ろからが標準です。',choices:[['後ろから','rear'],['横から','side']]},
  {title:'置く場所',text:'できるだけコート全体が画面に入る場所に置いてください。',choices:[['次へ','next']]},
  {title:'グリッド',text:'コートのエンドラインにカメラのグリッドが合えば測れます。',choices:[['次へ','next']]},
  {title:'レンズ',text:'標準レンズで撮影してください。※超広角レンズは不可',choices:[['次へ','next']]},
@@ -144,11 +147,18 @@ const pages=[
  {title:'確認',text:'撮る人みんなに、撮影してよいか確認しましたか？',choices:[['確認しました','consent']]}
 ];
 let pageIndex=0;const answers={};
+
+function person(x,y,color){return `<g stroke="${color}" stroke-width="7" stroke-linecap="round"><circle cx="${x}" cy="${y-34}" r="13" fill="${color}" stroke="none"/><path d="M${x} ${y-20} L${x} ${y+22} M${x} ${y-8} L${x-24} ${y+10} M${x} ${y-8} L${x+24} ${y+10} M${x} ${y+22} L${x-20} ${y+52} M${x} ${y+22} L${x+20} ${y+52}"/></g>`}
+function illustration(kind){
+ if(kind==='rear')return `<svg viewBox="0 0 520 300"><path d="M70 270 L170 55 L350 55 L450 270 Z" fill="none" stroke="#fff" stroke-width="5"/><path d="M105 190 L415 190 M135 125 L385 125" stroke="#ffd43b" stroke-width="5"/>${person(190,205,'#ffd43b')}${person(330,205,'#ffd43b')}${person(220,82,'#fff')}${person(300,82,'#fff')}</svg>`;
+ if(kind==='side')return `<svg viewBox="0 0 520 300"><path d="M40 255 L480 255 M260 45 L260 255" stroke="#fff" stroke-width="6"/><path d="M150 255 L150 190 M370 255 L370 190" stroke="#ffd43b" stroke-width="5"/>${person(105,175,'#ffd43b')}${person(190,150,'#ffd43b')}${person(330,150,'#fff')}${person(415,175,'#fff')}</svg>`;
+ return '';
+}
 function showPage(){
   const page=pages[pageIndex];
   $('progress').textContent=(pageIndex+1)+' / '+pages.length;
   $('pageTitle').textContent=page.title;
-  $('pageText').textContent=page.text;
+  $('pageText').textContent=page.text;$('illustration').innerHTML=illustration(page.art);
   $('pairBtn').textContent=page.choices[0][0];$('pairBtn').style.display='block';
   if(page.choices[1]){$('guestBtn').textContent=page.choices[1][0];$('guestBtn').style.display='block'}else $('guestBtn').style.display='none';
   $('backBtn').style.display=pageIndex?'block':'none';
@@ -157,10 +167,10 @@ function showPage(){
 function choose(i){
   const value=pages[pageIndex].choices[i][1];
   if(pageIndex===0)answers.mode=value;
-  if(pageIndex===1)answers.viewpoint=value;
+  if(pageIndex===3)answers.viewpoint=value;
   if(pageIndex<pages.length-1){pageIndex++;showPage();return}
   $('progress').textContent='';$('pageTitle').textContent='撮影の準備ができました';
-  $('pageText').textContent=(answers.mode==='guest'?'ゲスト中です。記録は残しません。':'いつものペアで記録します。')+' カメラを始めると、自動で全画面・横画面になります。映像は外部へ送りません。';
+  $('illustration').innerHTML='';$('pageText').textContent=(answers.mode==='guest'?'ゲスト中です。記録は残しません。':'いつものペアで記録します。')+' カメラを始めると、自動で全画面・横画面になります。映像は外部へ送りません。';
   $('pairBtn').style.display='none';$('guestBtn').style.display='none';$('backBtn').style.display='block';
   startBtn.style.display='block';
 }
