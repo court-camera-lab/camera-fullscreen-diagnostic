@@ -11,7 +11,9 @@
 button{font:inherit;font-weight:800;border:0;border-radius:16px;min-height:64px;padding:14px 22px;cursor:pointer}
 #startScreen{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:28px;text-align:center;background:#101418}
 #startScreen h1{font-size:34px;margin:0}#startScreen p{font-size:20px;line-height:1.6;margin:0;color:#d7e0ea}
-#startBtn,#enterBtn{font-size:26px;background:#ffd43b;color:#111;min-width:min(88vw,420px)}
+#startBtn,#enterBtn,.choiceBtn{font-size:26px;background:#ffd43b;color:#111;min-width:min(88vw,420px)}
+.choiceBtn{background:#fff}
+#progress{font-size:18px;color:#aebccb;font-weight:800}
 #enterBtn{display:none}
 #stage{display:none;position:fixed;inset:0;background:#000;overflow:hidden}
 #stage.active{display:block}
@@ -35,10 +37,14 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 </head>
 <body>
 <section id="startScreen">
-  <h1>ピックルボール撮影</h1>
-  <p>カメラを始めると、自動で全画面・横画面になります。<br>映像は外部へ送りません。</p>
-  <button id="startBtn" type="button">カメラを始める</button>
+  <div id="progress"></div>
+  <h1 id="pageTitle">ピックルボール撮影</h1>
+  <p id="pageText">どちらで撮りますか？</p>
+  <button class="choiceBtn" id="pairBtn" type="button">いつものペア</button>
+  <button class="choiceBtn" id="guestBtn" type="button">ゲスト</button>
+  <button id="startBtn" type="button" style="display:none">カメラを始める</button>
   <button id="enterBtn" type="button">撮影画面へ</button>
+  <button class="choiceBtn" id="backBtn" type="button" style="display:none">戻る</button>
   <p id="message" role="status"></p>
 </section>
 
@@ -127,6 +133,41 @@ async function enterStage(){
   try{await screen.orientation.lock('landscape')}catch{}
   drawGrid();
 }
+
+const pages=[
+ {title:'どちらで撮りますか？',text:'',choices:[['いつものペア','pair'],['ゲスト','guest']]},
+ {title:'撮る場所はどちらですか？',text:'後ろからが標準です。',choices:[['後ろから','rear'],['横から','side']]},
+ {title:'置く場所',text:'できるだけコート全体が画面に入る場所に置いてください。',choices:[['次へ','next']]},
+ {title:'グリッド',text:'コートのエンドラインにカメラのグリッドが合えば測れます。',choices:[['次へ','next']]},
+ {title:'レンズ',text:'標準レンズで撮影してください。※超広角レンズは不可',choices:[['次へ','next']]},
+ {title:'向き',text:'スマホは横向きで撮影してください。',choices:[['次へ','next']]},
+ {title:'確認',text:'撮る人みんなに、撮影してよいか確認しましたか？',choices:[['確認しました','consent']]}
+];
+let pageIndex=0;const answers={};
+function showPage(){
+  const page=pages[pageIndex];
+  $('progress').textContent=(pageIndex+1)+' / '+pages.length;
+  $('pageTitle').textContent=page.title;
+  $('pageText').textContent=page.text;
+  $('pairBtn').textContent=page.choices[0][0];$('pairBtn').style.display='block';
+  if(page.choices[1]){$('guestBtn').textContent=page.choices[1][0];$('guestBtn').style.display='block'}else $('guestBtn').style.display='none';
+  $('backBtn').style.display=pageIndex?'block':'none';
+  startBtn.style.display='none';enterBtn.style.display='none';message.textContent='';
+}
+function choose(i){
+  const value=pages[pageIndex].choices[i][1];
+  if(pageIndex===0)answers.mode=value;
+  if(pageIndex===1)answers.viewpoint=value;
+  if(pageIndex<pages.length-1){pageIndex++;showPage();return}
+  $('progress').textContent='';$('pageTitle').textContent='撮影の準備ができました';
+  $('pageText').textContent=(answers.mode==='guest'?'ゲスト中です。記録は残しません。':'いつものペアで記録します。')+' カメラを始めると、自動で全画面・横画面になります。映像は外部へ送りません。';
+  $('pairBtn').style.display='none';$('guestBtn').style.display='none';$('backBtn').style.display='block';
+  startBtn.style.display='block';
+}
+$('pairBtn').addEventListener('click',()=>choose(0));
+$('guestBtn').addEventListener('click',()=>choose(1));
+$('backBtn').addEventListener('click',()=>{if(startBtn.style.display==='block'){showPage()}else if(pageIndex>0){pageIndex--;showPage()}});
+showPage();
 startBtn.addEventListener('click',async()=>{
   message.textContent='カメラを準備しています…';
   try{
@@ -178,9 +219,7 @@ async function returnTop(){
   video.srcObject=null;
   stage.classList.remove('active');
   startScreen.style.display='flex';
-  startBtn.style.display='block';
-  enterBtn.style.display='none';
-  message.textContent='';
+  pageIndex=0;showPage();
   if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});
 }
 stopBtn.addEventListener('click',returnTop);
