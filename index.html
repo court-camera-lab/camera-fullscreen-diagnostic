@@ -164,7 +164,7 @@ recordBtn.addEventListener('click',()=>{
   recordBtn.classList.add('recording');
   status.textContent='録画中';
 });
-stopBtn.addEventListener('click',async()=>{
+async function returnTop(){
   if(recorder&&recorder.state==='recording')recorder.stop();
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
   video.srcObject=null;
@@ -174,10 +174,9 @@ stopBtn.addEventListener('click',async()=>{
   enterBtn.style.display='none';
   message.textContent='';
   if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});
-});
-exitBtn.addEventListener('click',async()=>{
-  if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});
-});
+}
+stopBtn.addEventListener('click',returnTop);
+exitBtn.addEventListener('click',returnTop);
 addEventListener('resize',drawGrid);
 drawGrid();
 })();
