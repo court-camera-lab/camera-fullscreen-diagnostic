@@ -50,7 +50,6 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
   <div id="controls">
     <button id="recordBtn" type="button">録画開始</button>
     <button id="stopBtn" type="button">カメラを止める</button>
-    <button id="exitBtn" type="button">全画面を解除</button>
   </div>
 </section>
 
@@ -60,7 +59,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 const $ = id => document.getElementById(id);
 const startScreen=$('startScreen'), stage=$('stage'), video=$('video'), grid=$('grid'), handles=$('handles');
 const startBtn=$('startBtn'), enterBtn=$('enterBtn'), message=$('message'), status=$('status');
-const recordBtn=$('recordBtn'), stopBtn=$('stopBtn'), exitBtn=$('exitBtn'), download=$('download');
+const recordBtn=$('recordBtn'), stopBtn=$('stopBtn'), download=$('download');
 let stream=null, recorder=null, chunks=[], downloadUrl=null;
 const points={nearLeft:[.10,.86],nearRight:[.90,.86],farRight:[.72,.18],farLeft:[.28,.18],kitchenNear:[.5,.68],kitchenFar:[.5,.38],net:[.5,.52]};let activePoint=null;
 const svgNS='http://www.w3.org/2000/svg';
@@ -185,7 +184,6 @@ async function returnTop(){
   if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});
 }
 stopBtn.addEventListener('click',returnTop);
-exitBtn.addEventListener('click',returnTop);
 addEventListener('resize',drawGrid);
 drawGrid();
 })();
