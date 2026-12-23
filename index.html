@@ -19,7 +19,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 #grid{position:absolute;inset:0;width:100%;height:100%;touch-action:none;pointer-events:none}
 .handle-btn{position:absolute;width:56px;height:56px;min-height:56px;padding:0;margin:-28px 0 0 -28px;background:transparent;border-radius:50%;touch-action:none;z-index:3}
 .handle-btn::after{content:'';position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px;background:#ffd43b;border:2px solid #111;border-radius:50%}
-.handle-btn.kitchen::after{background:#ff922b}
+.handle-btn.nearLeft::after{background:#ff6b6b}.handle-btn.nearRight::after{background:#51cf66}.handle-btn.farLeft::after{background:#b197fc}.handle-btn.farRight::after{background:#ffd43b}.handle-btn.kitchen::after{background:#ff922b}
 .handle-btn.net::after{background:#4dabf7}
 .handle-btn span{position:absolute;left:50%;top:42px;transform:translateX(-50%);background:rgba(0,0,0,.7);color:#fff;font-size:13px;font-weight:800;padding:2px 6px;border-radius:6px;white-space:nowrap}
 .handle{fill:#ffd43b;stroke:#111;stroke-width:2;cursor:grab}
@@ -83,7 +83,7 @@ function drawGrid(){
   handles.innerHTML='';
   for(const [name,p] of Object.entries(points)){
     const b=document.createElement('button');
-    b.type='button';b.className='handle-btn '+(name.startsWith('kitchen')?'kitchen':name==='net'?'net':'corner');b.dataset.point=name;b.innerHTML='<span>'+({nearLeft:'手前左',nearRight:'手前右',farLeft:'奥左',farRight:'奥右',kitchenNear:'手前キッチン',kitchenFar:'奥キッチン',net:'ネット'}[name])+'</span>';
+    b.type='button';b.className='handle-btn '+(name.startsWith('kitchen')?'kitchen':name==='net'?'net':name);b.dataset.point=name;b.innerHTML='<span>'+({nearLeft:'手前左',nearRight:'手前右',farLeft:'奥左',farRight:'奥右',kitchenNear:'手前キッチン',kitchenFar:'奥キッチン',net:'ネット'}[name])+'</span>';
     b.style.left=(p[0]*100)+'%';b.style.top=(p[1]*100)+'%';
     b.setAttribute('aria-label','グリッドを動かす');
     b.addEventListener('pointerdown',startDrag);
