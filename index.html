@@ -35,7 +35,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 .handle-btn::after{content:'';position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px;background:#ffd43b;border:2px solid #111;border-radius:50%}
 .handle-btn.nearLeft::after{background:#ff6b6b}.handle-btn.nearRight::after{background:#51cf66}.handle-btn.farLeft::after{background:#b197fc}.handle-btn.farRight::after{background:#ffd43b}.handle-btn.kitchen::after{background:#ff922b}
 .handle-btn.net::after{background:#4dabf7}
-.handle-btn span{position:absolute;left:50%;top:42px;transform:translateX(-50%);background:rgba(0,0,0,.7);color:#fff;font-size:13px;font-weight:800;padding:2px 6px;border-radius:6px;white-space:nowrap}
+.handle-btn span{position:absolute;left:50%;top:42px;transform:translateX(-50%);background:#0b2440;color:#fff;font-size:13px;font-weight:800;padding:2px 6px;border-radius:6px;white-space:nowrap}
 .handle{fill:#ffd43b;stroke:#111;stroke-width:2;cursor:grab}
 .line{stroke:rgba(255,255,255,.9);stroke-width:3;fill:none}
 .line.kitchen{stroke:#ffd43b}.line.net{stroke:#4dabf7}
@@ -43,7 +43,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 #controls button{font-size:20px;background:rgba(255,255,255,.94);color:#111;min-height:60px}
 #recordBtn{background:#e03131!important;color:#fff!important}
 #recordBtn.recording{background:#fff!important;color:#c92a2a!important}
-#status{position:absolute;top:12px;left:12px;background:rgba(0,0,0,.65);padding:10px 14px;border-radius:12px;font-size:18px;font-weight:700}
+#status{position:absolute;top:12px;left:12px;background:#0b2440;color:#fff;padding:10px 14px;border-radius:12px;font-size:18px;font-weight:700}
 #download{display:none;position:absolute;top:12px;right:12px;background:#ffd43b;color:#111;font-weight:800;font-size:19px;padding:16px 20px;border-radius:14px;text-decoration:none}
 </style>
 </head>
@@ -150,14 +150,21 @@ async function startCamera(){
 }
 
 async function measureBrightnessAndSetFps(){
-  await new Promise(r=>setTimeout(r,600));
-  if(!stream||!video.videoWidth)return;
-  const c=document.createElement('canvas');c.width=64;c.height=36;
-  const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(video,0,0,64,36);
-  const d=ctx.getImageData(0,0,64,36).data;let sum=0,dark=0,n=0;
-  for(let i=0;i<d.length;i+=4){const y=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];sum+=y;if(y<BRIGHTNESS.darkPixelBelow)dark++;n++}
-  const mean=sum/n,darkRatio=dark/n,bright=mean>=BRIGHTNESS.minMean&&darkRatio<=BRIGHTNESS.maxDarkRatio;
-  captureData.brightness={mean:Math.round(mean),darkRatio:+darkRatio.toFixed(2),bright};
+  const samples=[];
+  status.textContent='明るさを確認しています…';
+  for(let i=0;i<10;i++){
+    await new Promise(r=>setTimeout(r,500));
+    if(!stream||!video.videoWidth)return;
+    const c=document.createElement('canvas');c.width=64;c.height=36;
+    const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(video,0,0,64,36);
+    const d=ctx.getImageData(0,0,64,36).data;let sum=0,dark=0,n=0;
+    for(let j=0;j<d.length;j+=4){const y=.2126*d[j]+.7152*d[j+1]+.0722*d[j+2];sum+=y;if(y<BRIGHTNESS.darkPixelBelow)dark++;n++}
+    samples.push({mean:sum/n,darkRatio:dark/n});
+  }
+  const median=a=>{const b=[...a].sort((x,y)=>x-y);return b[Math.floor(b.length/2)]};
+  const mean=median(samples.map(x=>x.mean)),darkRatio=median(samples.map(x=>x.darkRatio));
+  const bright=mean>=BRIGHTNESS.minMean&&darkRatio<=BRIGHTNESS.maxDarkRatio;
+  captureData.brightness={mean:Math.round(mean),darkRatio:+darkRatio.toFixed(2),bright,samples:samples.length,seconds:5};
   captureData.fpsRequested=bright?60:30;
   const track=stream.getVideoTracks()[0];
   try{await track.applyConstraints({frameRate:{exact:captureData.fpsRequested}})}catch{try{await track.applyConstraints({frameRate:{ideal:captureData.fpsRequested}})}catch{}}
