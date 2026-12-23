@@ -43,7 +43,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
   <p id="pageText">どちらで撮りますか？</p><div id="illustration" aria-hidden="true"></div>
   <button class="choiceBtn" id="pairBtn" type="button">いつものペア</button>
   <button class="choiceBtn" id="guestBtn" type="button">ゲスト</button>
-  <button id="startBtn" type="button" style="display:none">カメラを始める</button>
+  <button id="startBtn" type="button" style="display:none">カメラを始める</button><label id="fileLabel" class="choiceBtn" style="display:none;text-align:center;border-radius:16px;padding:14px 22px;font-weight:800">動画ファイルを選ぶ<input id="fileInput" type="file" accept="video/*" style="display:none"></label>
   <button id="enterBtn" type="button">撮影画面へ</button>
   <button class="choiceBtn" id="backBtn" type="button" style="display:none">戻る</button>
   <p id="message" role="status"></p>
@@ -56,7 +56,13 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
   <a id="download" download="pickleball-match.webm">動画を保存</a>
   <div id="controls">
     <button id="recordBtn" type="button">録画開始</button>
-    <button id="stopBtn" type="button">カメラを止める</button>
+    <button id="summaryBtn" type="button">総評を見る</button><button id="stopBtn" type="button">カメラを止める</button>
+  </div>
+<div id="summary" style="display:none;position:absolute;inset:0;background:rgba(16,20,24,.96);padding:28px;overflow:auto">
+    <h2 style="font-size:30px">総評</h2>
+    <p style="font-size:21px;line-height:1.7">位置取り・失点の形：まだ測れていません。<br>ファイヤーファイト反応：まだ測れていません。<br>自分のペアの過去との比べ：記録がたまってから出します。</p>
+    <p id="summaryNote" style="font-size:20px;line-height:1.7"></p>
+    <button id="summaryBack" type="button" style="font-size:22px;background:#fff;color:#111">撮影画面に戻る</button>
   </div>
 </section>
 
@@ -68,6 +74,9 @@ const startScreen=$('startScreen'), stage=$('stage'), video=$('video'), grid=$('
 const startBtn=$('startBtn'), enterBtn=$('enterBtn'), message=$('message'), status=$('status');
 const recordBtn=$('recordBtn'), stopBtn=$('stopBtn'), download=$('download');
 let stream=null, recorder=null, chunks=[], downloadUrl=null;
+const ANALYSIS_SETTINGS={ballColor:'lime-green',kitchenLine:'badminton-line-substitute',assertKitchenFault:false,opponentInfo:false,comparison:'own-pair-past'};
+const BRIGHTNESS={darkPixelBelow:45,maxDarkRatio:.55,minMean:70}; // 夜の体育館で実測後に調整
+let captureData={brightness:null,fpsRequested:60,fpsActual:null,width:null,height:null};
 const points={nearLeft:[.10,.86],nearRight:[.90,.86],farRight:[.72,.18],farLeft:[.28,.18],kitchenNear:[.5,.68],kitchenFar:[.5,.38],net:[.5,.52]};let activePoint=null;
 const svgNS='http://www.w3.org/2000/svg';
 function el(name,attrs){const e=document.createElementNS(svgNS,name);for(const k in attrs)e.setAttribute(k,attrs[k]);return e}
@@ -121,8 +130,26 @@ async function startCamera(){
   video.srcObject=stream;
   await video.play();
   const t=stream.getVideoTracks()[0], s=t.getSettings();
+  captureData.width=s.width||null;captureData.height=s.height||null;captureData.fpsActual=s.frameRate?Math.round(s.frameRate):null;
   status.textContent=`撮影中 ${s.width||''}×${s.height||''}${s.frameRate?'・'+Math.round(s.frameRate)+'fps':''}`;
+  measureBrightnessAndSetFps();
   return stream;
+}
+
+async function measureBrightnessAndSetFps(){
+  await new Promise(r=>setTimeout(r,600));
+  if(!stream||!video.videoWidth)return;
+  const c=document.createElement('canvas');c.width=64;c.height=36;
+  const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(video,0,0,64,36);
+  const d=ctx.getImageData(0,0,64,36).data;let sum=0,dark=0,n=0;
+  for(let i=0;i<d.length;i+=4){const y=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];sum+=y;if(y<BRIGHTNESS.darkPixelBelow)dark++;n++}
+  const mean=sum/n,darkRatio=dark/n,bright=mean>=BRIGHTNESS.minMean&&darkRatio<=BRIGHTNESS.maxDarkRatio;
+  captureData.brightness={mean:Math.round(mean),darkRatio:+darkRatio.toFixed(2),bright};
+  captureData.fpsRequested=bright?60:30;
+  const track=stream.getVideoTracks()[0];
+  try{await track.applyConstraints({frameRate:{exact:captureData.fpsRequested}})}catch{try{await track.applyConstraints({frameRate:{ideal:captureData.fpsRequested}})}catch{}}
+  const s=track.getSettings();captureData.fpsActual=s.frameRate?Math.round(s.frameRate):null;captureData.width=s.width||captureData.width;captureData.height=s.height||captureData.height;
+  status.textContent=`撮影中 ${captureData.width||''}×${captureData.height||''}・${captureData.fpsActual||'不明'}fps`+(bright?'':'（暗いため30fps）');
 }
 async function enterStage(){
   startScreen.style.display='none';
@@ -162,7 +189,7 @@ function showPage(){
   $('pairBtn').textContent=page.choices[0][0];$('pairBtn').style.display='block';
   if(page.choices[1]){$('guestBtn').textContent=page.choices[1][0];$('guestBtn').style.display='block'}else $('guestBtn').style.display='none';
   $('backBtn').style.display=pageIndex?'block':'none';
-  startBtn.style.display='none';enterBtn.style.display='none';message.textContent='';
+  startBtn.style.display='none';enterBtn.style.display='none';$('fileLabel').style.display='none';message.textContent='';
 }
 function choose(i){
   const value=pages[pageIndex].choices[i][1];
@@ -172,7 +199,7 @@ function choose(i){
   $('progress').textContent='';$('pageTitle').textContent='撮影の準備ができました';
   $('illustration').innerHTML='';$('pageText').textContent=(answers.mode==='guest'?'ゲスト中です。記録は残しません。':'いつものペアで記録します。')+' カメラを始めると、自動で全画面・横画面になります。映像は外部へ送りません。';
   $('pairBtn').style.display='none';$('guestBtn').style.display='none';$('backBtn').style.display='block';
-  startBtn.style.display='block';
+  startBtn.style.display='block';$('fileLabel').style.display='block';
 }
 $('pairBtn').addEventListener('click',()=>choose(0));
 $('guestBtn').addEventListener('click',()=>choose(1));
@@ -232,6 +259,15 @@ async function returnTop(){
   pageIndex=0;showPage();
   if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});
 }
+$('summaryBtn').addEventListener('click',()=>{
+  $('summaryNote').textContent=captureData.fpsActual&&captureData.fpsActual<=30?'今日は30fpsのため、ファイヤーファイト反応の精度が落ちます。位置取りと失点の形は見ます。':'';
+  $('summary').style.display='block';
+});
+$('summaryBack').addEventListener('click',()=>{$('summary').style.display='none'});
+$('fileInput').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  message.textContent='動画を選びました：'+f.name+'（解析はまだ測れていません）';
+});
 stopBtn.addEventListener('click',returnTop);
 addEventListener('resize',drawGrid);
 drawGrid();
