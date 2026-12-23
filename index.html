@@ -165,13 +165,14 @@ async function measureBrightnessAndSetFps(){
   status.textContent=`撮影中 ${captureData.width||''}×${captureData.height||''}・${captureData.fpsActual||'不明'}fps`+(bright?'':'（暗いため30fps）');
 }
 async function enterStage(){
+  const fs=document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
   startScreen.style.display='none';
   stage.classList.add('active');
   drawGrid();
-  const fs=document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
   const cam=startCamera();
-  await Promise.allSettled([fs,cam]);
+  await fs;
   try{await screen.orientation.lock('landscape')}catch{}
+  await Promise.allSettled([cam]);
   drawGrid();
 }
 
@@ -277,23 +278,11 @@ $('pairBtn').addEventListener('click',()=>choose(0));
 $('guestBtn').addEventListener('click',()=>choose(1));
 $('backBtn').addEventListener('click',()=>{if(startBtn.style.display==='block'){showPage()}else if(pageIndex===10&&skipFrom!==null){pageIndex=skipFrom;skipFrom=null;showPage()}else if(pageIndex>0){pageIndex--;showPage()}});
 $('skipBtn').addEventListener('click',()=>{skipFrom=pageIndex;pageIndex=10;showPage()});
-$('trialBtn').addEventListener('click',async()=>{answers.mode='guest';answers.viewpoint='side';try{const permission=await cameraPermission();if(permission==='granted'){await enterStage()}else{await startCamera();pageIndex=10;showPage();$('pairBtn').style.display='none';$('guestBtn').style.display='none';$('trialBtn').style.display='none';enterBtn.style.display='block';message.textContent='許可できました。「撮影画面へ」を押してください。'}}catch{message.textContent='カメラを開始できませんでした。許可を確認して、もう一度押してください。'}});
+$('trialBtn').addEventListener('click',async()=>{answers.mode='guest';answers.viewpoint='side';try{await enterStage()}catch{message.textContent='カメラを開始できませんでした。許可を確認して、もう一度押してください。'}});
 showPage();
 startBtn.addEventListener('click',async()=>{
   message.textContent='カメラを準備しています…';
-  try{
-    const permission=await cameraPermission();
-    if(permission==='granted'){
-      await enterStage();
-    }else{
-      await startCamera();
-      startBtn.style.display='none';
-      enterBtn.style.display='block';
-      message.textContent='許可できました。「撮影画面へ」を押してください。';
-    }
-  }catch(e){
-    message.textContent='カメラを開始できませんでした。許可を確認して、もう一度押してください。';
-  }
+  try{await enterStage()}catch{message.textContent='カメラを開始できませんでした。許可を確認して、もう一度押してください。'}
 });
 enterBtn.addEventListener('click',async()=>{
   try{await enterStage()}catch{message.textContent='撮影画面を開けませんでした。もう一度押してください。'}
