@@ -341,9 +341,11 @@ $('summaryBtn').addEventListener('click',()=>{
   $('summary').style.display='block';
 });
 $('summaryBack').addEventListener('click',()=>{$('summary').style.display='none'});
-$('fileInput').addEventListener('change',e=>{
+$('fileInput').addEventListener('change',async e=>{
   const f=e.target.files[0];if(!f)return;
-  intentionalExit=true;startScreen.style.display='none';stage.classList.add('active');
+  intentionalExit=false;
+  const fs=document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
+  await fs;try{await screen.orientation.lock('landscape')}catch{}startScreen.style.display='none';stage.classList.add('active');
   video.srcObject=null;video.src=URL.createObjectURL(f);video.controls=true;video.play().catch(()=>{});
   $('recordBtn').style.display='none';$('analyzeBtn').style.display='block';
   statusEl.textContent='動画を選びました。グリッドを合わせてください。';drawGrid();
