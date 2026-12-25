@@ -338,9 +338,9 @@ async function returnTop(){
 }
 $('summaryBtn').addEventListener('click',()=>{
   $('summaryNote').textContent=captureData.fpsActual&&captureData.fpsActual<=30?'今日は30fpsのため、ファイヤーファイト反応の精度が落ちます。位置取りと失点の形は見ます。':'';
-  $('summary').style.display='block';
+  $('summary').style.display='block';$('handles').style.display='none';$('grid').style.display='none';
 });
-$('summaryBack').addEventListener('click',()=>{$('summary').style.display='none'});
+$('summaryBack').addEventListener('click',()=>{$('summary').style.display='none';$('handles').style.display='block';$('grid').style.display='block';drawGrid()});
 let pendingFile=null;
 $('fileInput').addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return;pendingFile=f;window.__pendingFile=f;
@@ -361,7 +361,7 @@ $('startBtn').addEventListener('click',async()=>{
 });
 $('analyzeBtn').addEventListener('click',()=>{
   $('summaryNote').textContent='解析はまだ測れていません。';
-  $('summary').style.display='block';
+  $('summary').style.display='block';$('handles').style.display='none';$('grid').style.display='none';
 });
 stopBtn.addEventListener('click',returnTop);
 document.addEventListener('fullscreenchange',async()=>{
