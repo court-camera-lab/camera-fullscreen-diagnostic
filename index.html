@@ -345,7 +345,7 @@ let pendingFile=null;
 $('fileInput').addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return;pendingFile=f;window.__pendingFile=f;
   $('pageTitle').textContent='動画を選びました';
-  message.textContent='';$('pageText').textContent='';
+  message.textContent='横画面でグリッドを合わせます。';
   $('startBtn').textContent='横画面で合わせる';$('startBtn').style.display='block';
   $('fileLabel').style.display='none';
 });
