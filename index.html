@@ -70,9 +70,9 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
   <a id="download" download="pickleball-match.webm">動画を保存</a>
   <div id="controls">
     <button id="recordBtn" type="button">録画開始</button>
-    <button id="fullscreenBtn" type="button" style="display:none">全画面に戻る</button><button id="summaryBtn" type="button" style="display:none">総評を見る</button><button id="stopBtn" type="button">カメラを止める</button>
+    <button id="fullscreenBtn" type="button" style="display:none">全画面に戻る</button><button id="summaryBtn" type="button" style="display:none">総評を見る</button><button id="analyzeBtn" type="button" style="display:none;background:#ffd400;color:#0b2440">解析を始める</button><button id="stopBtn" type="button">カメラを止める</button>
   </div>
-<div id="summary" style="display:none;position:absolute;inset:0;background:rgba(16,20,24,.96);padding:28px;overflow:auto">
+<div id="summary" style="display:none;position:absolute;inset:0;background:#0b2440;color:#fff;padding:28px;overflow:auto">
     <h2 style="font-size:30px">総評</h2>
     <p style="font-size:21px;line-height:1.7">位置取り・失点の形：まだ測れていません。<br>ファイヤーファイト反応：まだ測れていません。<br>自分のペアの過去との比べ：記録がたまってから出します。</p>
     <p id="summaryNote" style="font-size:20px;line-height:1.7"></p>
@@ -343,7 +343,14 @@ $('summaryBtn').addEventListener('click',()=>{
 $('summaryBack').addEventListener('click',()=>{$('summary').style.display='none'});
 $('fileInput').addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return;
-  message.textContent='動画を選びました：'+f.name+'（解析はまだ測れていません）';
+  intentionalExit=true;startScreen.style.display='none';stage.classList.add('active');
+  video.srcObject=null;video.src=URL.createObjectURL(f);video.controls=true;video.play().catch(()=>{});
+  $('recordBtn').style.display='none';$('analyzeBtn').style.display='block';
+  statusEl.textContent='動画を選びました。グリッドを合わせてください。';drawGrid();
+});
+$('analyzeBtn').addEventListener('click',()=>{
+  $('summaryNote').textContent='解析はまだ測れていません。';
+  $('summary').style.display='block';
 });
 stopBtn.addEventListener('click',returnTop);
 document.addEventListener('fullscreenchange',async()=>{
