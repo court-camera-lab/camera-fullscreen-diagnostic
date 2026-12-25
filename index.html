@@ -12,7 +12,7 @@
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif}
 button{font:inherit;font-weight:800;border:0;border-radius:16px;min-height:56px;padding:10px 22px;cursor:pointer}
 #startScreen{height:calc(100dvh - 24px);margin:12px;border-radius:24px;background:var(--surface);overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:18px;text-align:center}
-#startScreen h1{font-size:34px;line-height:1.3;margin:0;white-space:pre-line;word-break:keep-all;text-wrap:balance;max-width:92vw}#startScreen p{font-size:20px;line-height:1.65;word-break:keep-all;text-wrap:balance;max-width:92vw;margin:0;color:var(--dim);white-space:pre-line}
+#startScreen h1{font-size:clamp(26px,8vw,34px);line-height:1.3;margin:0;white-space:pre-line;overflow-wrap:anywhere;max-width:100%}#startScreen p{font-size:20px;line-height:1.65;overflow-wrap:anywhere;max-width:100%;margin:0;color:var(--dim);white-space:pre-line}
 #guideHead{font-size:22px;font-weight:900}
 #trialBtn,#skipBtn{background:var(--surface);color:var(--text);font-size:19px;min-width:min(88vw,420px)}
 #trialBtn{border:2px dashed var(--coral)}#skipBtn{background:var(--surface2);border:2px solid var(--text)}
@@ -70,7 +70,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
   <a id="download" download="pickleball-match.webm">動画を保存</a>
   <div id="controls">
     <button id="recordBtn" type="button">録画開始</button>
-    <button id="summaryBtn" type="button">総評を見る</button><button id="stopBtn" type="button">カメラを止める</button>
+    <button id="fullscreenBtn" type="button" style="display:none">全画面に戻る</button><button id="summaryBtn" type="button">総評を見る</button><button id="stopBtn" type="button">カメラを止める</button>
   </div>
 <div id="summary" style="display:none;position:absolute;inset:0;background:rgba(16,20,24,.96);padding:28px;overflow:auto">
     <h2 style="font-size:30px">総評</h2>
@@ -87,7 +87,7 @@ const $ = id => document.getElementById(id);
 const startScreen=$('startScreen'), stage=$('stage'), video=$('video'), grid=$('grid'), handles=$('handles');
 const startBtn=$('startBtn'), enterBtn=$('enterBtn'), message=$('message'), status=$('status');
 const recordBtn=$('recordBtn'), stopBtn=$('stopBtn'), download=$('download');
-let stream=null, recorder=null, chunks=[], downloadUrl=null;
+let stream=null, recorder=null, chunks=[], downloadUrl=null, intentionalExit=false;
 const ANALYSIS_SETTINGS={ballColor:'lime-green',kitchenLine:'badminton-line-substitute',assertKitchenFault:false,opponentInfo:false,comparison:'own-pair-past'};
 const BRIGHTNESS={darkPixelBelow:45,maxDarkRatio:.55,minMean:70}; // 夜の体育館で実測後に調整
 let captureData={brightness:null,fpsRequested:60,fpsActual:null,width:null,height:null};
@@ -177,6 +177,7 @@ async function measureBrightnessAndSetFps(){
   status.textContent=`撮影中 ${captureData.width||''}×${captureData.height||''}・${captureData.fpsActual||'不明'}fps`+(bright?'':'（暗いため30fps）');
 }
 async function enterStage(){
+  intentionalExit=false;
   const fs=document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
   startScreen.style.display='none';
   stage.classList.add('active');
@@ -196,7 +197,7 @@ const pages=[
  {title:'横から撮ると\n（ネット横）',text:'高さ・バウンド・\n姿勢が分かります。\n左右は分かりにくいです。',choices:[['次へ','next']]},
  {title:'どこから\n撮りますか？',text:'',diagram:true,choices:[['後ろから撮る','rear'],['横から撮る','side']]},
  {title:'コート全体が\n入る場所に置く',text:'',skip:true,choices:[['はい','next']]},
- {title:'グリッドを\nエンドラインに合わせる',text:'',skip:true,choices:[['はい','next']]},
+ {title:'グリッドを\nエンドラインに\n合わせる',text:'',skip:true,choices:[['はい','next']]},
  {title:'標準レンズで撮る\n超広角は不可',text:'',skip:true,choices:[['はい','next']]},
  {title:'スマホは\n横向きにする',text:'',skip:true,choices:[['はい','next']]},
  {title:'全員に\n了承を得ましたか？',text:'得られないときは\n撮らないでください。',choices:[['全員の了承を得ました','consent']]}
@@ -326,6 +327,7 @@ recordBtn.addEventListener('click',()=>{
   status.textContent='録画中';
 });
 async function returnTop(){
+  intentionalExit=true;
   if(recorder&&recorder.state==='recording')recorder.stop();
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
   video.srcObject=null;
@@ -344,6 +346,14 @@ $('fileInput').addEventListener('change',e=>{
   message.textContent='動画を選びました：'+f.name+'（解析はまだ測れていません）';
 });
 stopBtn.addEventListener('click',returnTop);
+document.addEventListener('fullscreenchange',async()=>{
+  if(document.fullscreenElement||!stage.classList.contains('active')||intentionalExit)return;
+  if(recorder&&recorder.state==='recording')recorder.stop();
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  video.srcObject=null;stage.classList.remove('active');startScreen.style.display='flex';
+  pageIndex=pages.length-1;choose(0);
+});
+$('fullscreenBtn').addEventListener('click',async()=>{const fs=document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});await fs;try{await screen.orientation.lock('landscape')}catch{}drawGrid()});
 addEventListener('resize',drawGrid);
 drawGrid();
 })();
