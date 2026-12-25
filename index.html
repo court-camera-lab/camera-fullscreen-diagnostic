@@ -285,7 +285,7 @@ function choose(i){
   $('progress').textContent='';$('pageTitle').textContent='撮影の準備が\nできました';$('progress').style.display='none';
   $('illustration').innerHTML='';$('pageText').textContent=(answers.mode==='guest'?'ゲスト中です。記録は残しません。':'いつものペアで記録します。')+' カメラを始めると、自動で全画面・横画面になります。映像は外部へ送りません。';
   $('pairBtn').style.display='none';$('guestBtn').style.display='none';$('backBtn').style.display='block';$('trialBtn').style.display='none';$('skipBtn').style.display='none';$('directionDiagram').style.display='none';
-  startBtn.style.display='block';$('fileLabel').style.display='block';
+  startBtn.textContent='カメラを始める';window.__pendingFile=null;startBtn.style.display='block';$('fileLabel').style.display='block';
 }
 $('pairBtn').addEventListener('click',()=>choose(0));
 $('guestBtn').addEventListener('click',()=>choose(1));
