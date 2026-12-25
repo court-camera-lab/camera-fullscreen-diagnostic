@@ -344,20 +344,11 @@ $('summaryBack').addEventListener('click',()=>{$('summary').style.display='none'
 let pendingFile=null;
 $('fileInput').addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return;pendingFile=f;window.__pendingFile=f;
-  $('pageTitle').textContent='動画を選びました';
-  message.textContent='横画面でグリッドを合わせます。';
-  $('startBtn').textContent='横画面で合わせる';$('startBtn').style.display='block';
-  $('fileLabel').style.display='none';
-});
-$('startBtn').addEventListener('click',async()=>{
-  if(!pendingFile)return;
-  intentionalExit=false;
-  const fs=document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
-  await fs;try{await screen.orientation.lock('landscape')}catch{}
-  startScreen.style.display='none';stage.classList.add('active');
-  video.srcObject=null;video.src=URL.createObjectURL(pendingFile);video.controls=true;video.play().catch(()=>{});
+  intentionalExit=true;startScreen.style.display='none';stage.classList.add('active');
+  video.srcObject=null;video.src=URL.createObjectURL(f);video.controls=true;video.play().catch(()=>{});
   $('recordBtn').style.display='none';$('analyzeBtn').style.display='block';
-  statusEl.textContent='グリッドを合わせてください';drawGrid();
+  $('fullscreenBtn').textContent='横画面にする';$('fullscreenBtn').style.display='block';
+  status.textContent='丸を動かして、グリッドをコートの線に合わせてください';drawGrid();
 });
 $('analyzeBtn').addEventListener('click',()=>{
   $('summaryNote').textContent='解析はまだ測れていません。';
